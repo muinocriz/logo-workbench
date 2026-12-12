@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>围棋 × 电路板太极 Logo 工作台</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 极简瑞士网格风格微调与自定义滑块 */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* 透明棋盘格背景（浅色） */
+    .bg-checker-light {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* 透明棋盘格背景（深色） */
+    .bg-checker-dark {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* 现代极简滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]:hover {
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #2563eb;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    /* 自定义滚动条 */
+    .workbench-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .workbench-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .workbench-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .workbench-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 颜色选择器美化 */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- ==================== 左侧参数工作台 ==================== -->
+  <aside class="w-full lg:w-[370px] lg:flex-shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-screen z-20">
+    <!-- 工作台顶部标题与重置按钮 -->
+    <header class="px-5 py-4 border-b border-slate-200 bg-white sticky top-0 z-10">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-slate-900"></span>
+            <h1 class="text-base font-bold tracking-tight text-slate-900">围棋 × 电路板太极 Logo</h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5 font-mono">SVG 矢量参数工作台 · 200×200</p>
+        </div>
+        <button
+          id="btn-reset"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors active:scale-95 whitespace-nowrap"
+          title="恢复所有参数至原始图 02 配置"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          重置为原始配置
+        </button>
+      </div>
+    </header>
+
+    <!-- 可滚动控制项列表 -->
+    <div class="flex-1 overflow-y-auto workbench-scroll px-5 py-4 space-y-6">
+
+      <!-- 分组 1：太极与外轮廓 -->
+      <section class="space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">01 · 太极与外轮廓</h2>
+          <span class="text-[11px] font-mono text-slate-400">Base R=88</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="outerRadius" class="font-medium text-slate-700">外轮廓半径</label>
+            <span id="val-outerRadius" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">91</span>
+          </div>
+          <input id="outerRadius" type="range" min="88" max="94" step="0.5" value="91" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="outerStrokeWidth" class="font-medium text-slate-700">外轮廓线宽</label>
+            <span id="val-outerStrokeWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">6</span>
+          </div>
+          <input id="outerStrokeWidth" type="range" min="0" max="14" step="0.5" value="6" />
+        </div>
+      </section>
+
+      <!-- 分组 2：左侧围棋 -->
+      <section class="space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">02 · 左侧围棋 (Go Board)</h2>
+          <span class="text-[11px] font-mono text-slate-400">锚点 (100, 56)</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="gridStrokeWidth" class="font-medium text-slate-700">棋盘网格线宽</label>
+            <span id="val-gridStrokeWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">4</span>
+          </div>
+          <input id="gridStrokeWidth" type="range" min="1" max="10" step="0.5" value="4" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="gridSpacing" class="font-medium text-slate-700">棋盘网格间距</label>
+            <span id="val-gridSpacing" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">24</span>
+          </div>
+          <input id="gridSpacing" type="range" min="14" max="36" step="1" value="24" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="stoneRadius" class="font-medium text-slate-700">棋子半径</label>
+            <span id="val-stoneRadius" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">12</span>
+          </div>
+          <input id="stoneRadius" type="range" min="6" max="22" step="0.5" value="12" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="stoneStrokeWidth" class="font-medium text-slate-700">棋子描边宽度</label>
+            <span id="val-stoneStrokeWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">5</span>
+          </div>
+          <input id="stoneStrokeWidth" type="range" min="1" max="12" step="0.5" value="5" />
+        </div>
+      </section>
+
+      <!-- 分组 3：右侧电路板 -->
+      <section class="space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">03 · 右侧电路板 (PCB)</h2>
+          <span class="text-[11px] font-mono text-slate-400">过孔 (100, 144)</span>
+        </div>
+
+        <!-- 棋子与过孔尺寸联动开关 -->
+        <label class="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-100 transition-colors">
+          <div>
+            <span class="text-xs font-semibold text-slate-800 block">棋子与过孔尺寸联动</span>
+            <span class="text-[11px] text-slate-500">保持上下太极圆心视觉对称</span>
+          </div>
+          <input id="syncStoneVia" type="checkbox" checked class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
+        </label>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="viaRadius" class="font-medium text-slate-700">过孔 (Via) 半径</label>
+            <span id="val-viaRadius" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">12</span>
+          </div>
+          <input id="viaRadius" type="range" min="6" max="22" step="0.5" value="12" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="viaStrokeWidth" class="font-medium text-slate-700">过孔 (Via) 描边宽度</label>
+            <span id="val-viaStrokeWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">5</span>
+          </div>
+          <input id="viaStrokeWidth" type="range" min="1" max="12" step="0.5" value="5" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="mainTraceWidth" class="font-medium text-slate-700">主干走线粗细</label>
+            <span id="val-mainTraceWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">5</span>
+          </div>
+          <input id="mainTraceWidth" type="range" min="2" max="12" step="0.5" value="5" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="bendDist" class="font-medium text-slate-700">45° 转折跨度</label>
+            <span id="val-bendDist" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">52</span>
+          </div>
+          <input id="bendDist" type="range" min="28" max="68" step="1" value="52" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <label for="subTraceWidth" class="font-medium text-slate-700">辅助走线粗细</label>
+            <span id="val-subTraceWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">4</span>
+          </div>
+          <input id="subTraceWidth" type="range" min="1" max="10" step="0.5" value="4" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="padRadius" class="font-medium text-slate-700">焊盘半径</label>
+              <span id="val-padRadius" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">5</span>
+            </div>
+            <input id="padRadius" type="range" min="2" max="10" step="0.5" value="5" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="padStrokeWidth" class="font-medium text-slate-700">焊盘描边</label>
+              <span id="val-padStrokeWidth" class="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">3.5</span>
+            </div>
+            <input id="padStrokeWidth" type="range" min="1" max="8" step="0.5" value="3.5" />
+          </div>
+        </div>
+
+        <!-- 辅助电路细节独立开关 -->
+        <div class="pt-1 space-y-2">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">辅助电路细节开关（低分辨率精简测试）</p>
+          <div class="space-y-1.5">
+            <label class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100 cursor-pointer hover:border-slate-300 transition-colors">
+              <span class="text-xs text-slate-700">右上竖向走线与焊盘</span>
+              <input id="showTopRight" type="checkbox" checked class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100 cursor-pointer hover:border-slate-300 transition-colors">
+              <span class="text-xs text-slate-700">右中横向走线与焊盘</span>
+              <input id="showMidRight" type="checkbox" checked class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100 cursor-pointer hover:border-slate-300 transition-colors">
+              <span class="text-xs text-slate-700">右下 90° 直角走线</span>
+              <input id="showBottomRight" type="checkbox" checked class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分组 4：配色配置 -->
+      <section class="space-y-3.5 pb-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">04 · 配色配置</h2>
+          <span class="text-[11px] font-mono text-slate-400">Light / Dark</span>
+        </div>
+
+        <!-- 浅色模式配色 -->
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-800">浅色模式 (Light Mode)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200">
+              <input id="lightDarkColor" type="color" value="#111111" class="w-7 h-7 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[10px] text-slate-400 leading-tight">深色主调</div>
+                <div id="hex-lightDarkColor" class="text-xs font-mono font-medium text-slate-800 uppercase">#111111</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200">
+              <input id="lightLightColor" type="color" value="#FFFFFF" class="w-7 h-7 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[10px] text-slate-400 leading-tight">浅色反色</div>
+                <div id="hex-lightLightColor" class="text-xs font-mono font-medium text-slate-800 uppercase">#FFFFFF</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 深色模式配色 -->
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-900 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-100">深色模式 (Dark Mode · 极性反转)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700">
+              <input id="darkDarkColor" type="color" value="#121212" class="w-7 h-7 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[10px] text-slate-400 leading-tight">深色底调</div>
+                <div id="hex-darkDarkColor" class="text-xs font-mono font-medium text-slate-100 uppercase">#121212</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700">
+              <input id="darkLightColor" type="color" value="#FFFFFF" class="w-7 h-7 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[10px] text-slate-400 leading-tight">浅色主调</div>
+                <div id="hex-darkLightColor" class="text-xs font-mono font-medium text-slate-100 uppercase">#FFFFFF</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ==================== 右侧实时渲染与导出区 ==================== -->
+  <main class="flex-1 flex flex-col min-w-0 lg:h-screen bg-slate-50">
+
+    <!-- 顶部工具栏 -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 左侧：视图模式与画布背景切换 -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- 视图模式 Segmented Control -->
+        <div class="inline-flex p-1 bg-slate-100 rounded-lg border border-slate-200/80" role="group">
+          <button type="button" data-view="light" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-all bg-white text-slate-900 shadow-sm">
+            浅色预览
+          </button>
+          <button type="button" data-view="dark" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">
+            深色预览
+          </button>
+          <button type="button" data-view="compare" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">
+            双模式对比
+          </button>
+        </div>
+
+        <!-- 背景画布切换 -->
+        <button
+          id="btn-bg-toggle"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors"
+          title="切换纯色背景 / 透明棋盘格底"
+        >
+          <span id="bg-indicator" class="w-3.5 h-3.5 rounded-sm border border-slate-300 bg-white inline-block"></span>
+          <span id="bg-label">纯色背景</span>
+        </button>
+      </div>
+
+      <!-- 右侧：导出与复制按钮组 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-export-light"
+          type="button"
+          class="px-3 py-1.5 text-xs font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors active:scale-95"
+        >
+          导出浅色 SVG
+        </button>
+        <button
+          id="btn-export-dark"
+          type="button"
+          class="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 border border-slate-900 rounded-lg transition-colors active:scale-95"
+        >
+          导出深色 SVG
+        </button>
+        <button
+          id="btn-export-auto"
+          type="button"
+          class="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors active:scale-95"
+          title="内嵌 @media (prefers-color-scheme: dark) 自动适配深浅色"
+        >
+          导出自适应 SVG
+        </button>
+        <button
+          id="btn-copy-svg"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+          </svg>
+          复制 SVG 代码
+        </button>
+      </div>
+    </header>
+
+    <!-- 主预览画布区 -->
+    <div id="main-stage" class="flex-1 relative flex flex-col items-center justify-center p-6 sm:p-10 overflow-auto transition-colors duration-200 bg-white">
+      <!-- 缩放控制浮条 -->
+      <div class="absolute top-4 right-4 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-sm z-10">
+        <span class="text-[11px] font-medium text-slate-500">缩放</span>
+        <input id="previewZoom" type="range" min="140" max="420" step="10" value="280" class="!w-24" />
+        <span id="val-previewZoom" class="text-[11px] font-mono text-slate-700 w-10 text-right">280px</span>
+      </div>
+
+      <!-- 单模式预览容器 -->
+      <div id="single-preview-wrapper" class="flex flex-col items-center justify-center">
+        <div id="main-svg-container" class="transition-all duration-150 flex items-center justify-center"></div>
+        <div id="main-mode-caption" class="mt-4 text-xs font-mono text-slate-400 tracking-wide">LIGHT MODE · 200×200 VIEWBOX</div>
+      </div>
+
+      <!-- 双模式并排对比容器 -->
+      <div id="compare-preview-wrapper" class="hidden w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center justify-items-center">
+        <!-- 浅色卡片 -->
+        <div id="compare-card-light" class="w-full rounded-2xl border border-slate-200 p-8 flex flex-col items-center justify-center shadow-sm bg-white transition-colors">
+          <div id="compare-svg-light" class="flex items-center justify-center"></div>
+          <span class="mt-4 text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">Light Mode · logo-light.svg</span>
+        </div>
+        <!-- 深色卡片 -->
+        <div id="compare-card-dark" class="w-full rounded-2xl border border-slate-800 p-8 flex flex-col items-center justify-center shadow-sm bg-[#0f172a] transition-colors">
+          <div id="compare-svg-dark" class="flex items-center justify-center"></div>
+          <span class="mt-4 text-xs font-mono text-slate-300 bg-slate-800 px-2.5 py-1 rounded-full">Dark Mode · logo-dark.svg</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部多场景可读性预览条 -->
+    <footer id="readability-strip" class="border-t border-slate-200 px-4 sm:px-6 py-4 transition-colors duration-200 bg-slate-50">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="shrink-0">
+          <h3 id="strip-title" class="text-xs font-bold uppercase tracking-wider text-slate-600">多场景可读性实时检验</h3>
+          <p id="strip-sub" class="text-[11px] text-slate-400 mt-0.5">头像裁剪兼容与低分辨率像素清晰度</p>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-5 sm:gap-7">
+          <!-- 圆形头像 -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="preview-avatar-circle" class="w-14 h-14 rounded-full overflow-hidden border border-slate-300/80 shadow-sm flex items-center justify-center p-1 bg-white"></div>
+            <span class="strip-label text-[11px] font-mono text-slate-500">圆形头像</span>
+          </div>
+
+          <!-- 圆角方形头像 -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="preview-avatar-square" class="w-14 h-14 rounded-2xl overflow-hidden border border-slate-300/80 shadow-sm flex items-center justify-center p-1.5 bg-white"></div>
+            <span class="strip-label text-[11px] font-mono text-slate-500">方形头像</span>
+          </div>
+
+          <div class="h-10 w-px bg-slate-200/80 hidden sm:block self-center"></div>
+
+          <!-- 64px 图标 -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="preview-size-64" class="w-16 h-16 flex items-center justify-center"></div>
+            <span class="strip-label text-[11px] font-mono text-slate-500">64px</span>
+          </div>
+
+          <!-- 32px 图标 -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="preview-size-32" class="w-8 h-8 flex items-center justify-center"></div>
+            <span class="strip-label text-[11px] font-mono text-slate-500">32px</span>
+          </div>
+
+          <!-- 16px Favicon -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div class="px-2.5 py-1.5 rounded-lg border border-slate-300/70 bg-white/80 flex items-center gap-1.5 shadow-sm" id="favicon-tab-mock">
+              <div id="preview-size-16" class="w-4 h-4 flex items-center justify-center shrink-0"></div>
+              <span class="text-[11px] text-slate-600 font-medium leading-none">标签页</span>
+            </div>
+            <span class="strip-label text-[11px] font-mono text-slate-500">16px</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Toast 提示容器 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-12 opacity-0 pointer-events-none transition-all duration-200 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">已复制到剪贴板</span>
+  </div>
+
+  <!-- ==================== 核心交互与 SVG 生成引擎 ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * 原始默认配置（严格对应图 02 的 200x200 矢量几何）
+       */
+      const DEFAULT_CONFIG = Object.freeze({
+        outerRadius: 91,
+        outerStrokeWidth: 6,
+        gridStrokeWidth: 4,
+        gridSpacing: 24,
+        stoneRadius: 12,
+        stoneStrokeWidth: 5,
+        syncStoneVia: true,
+        viaRadius: 12,
+        viaStrokeWidth: 5,
+        mainTraceWidth: 5,
+        bendDist: 52,
+        subTraceWidth: 4,
+        padRadius: 5,
+        padStrokeWidth: 3.5,
+        showTopRight: true,
+        showMidRight: true,
+        showBottomRight: true,
+        lightDarkColor: '#111111',
+        lightLightColor: '#FFFFFF',
+        darkDarkColor: '#121212',
+        darkLightColor: '#FFFFFF',
+      });
+
+      // 当前可变状态
+      let config = { ...DEFAULT_CONFIG };
+      let viewMode = 'light'; // 'light' | 'dark' | 'compare'
+      let isCheckerBg = false;
+      let previewZoom = 280;
+      let toastTimer = null;
+
+      // DOM 引用
+      const els = {
+        btnReset: document.getElementById('btn-reset'),
+        btnBgToggle: document.getElementById('btn-bg-toggle'),
+        bgIndicator: document.getElementById('bg-indicator'),
+        bgLabel: document.getElementById('bg-label'),
+        btnExportLight: document.getElementById('btn-export-light'),
+        btnExportDark: document.getElementById('btn-export-dark'),
+        btnExportAuto: document.getElementById('btn-export-auto'),
+        btnCopySvg: document.getElementById('btn-copy-svg'),
+        previewZoom: document.getElementById('previewZoom'),
+        valPreviewZoom: document.getElementById('val-previewZoom'),
+        mainStage: document.getElementById('main-stage'),
+        singleWrapper: document.getElementById('single-preview-wrapper'),
+        compareWrapper: document.getElementById('compare-preview-wrapper'),
+        mainSvgContainer: document.getElementById('main-svg-container'),
+        mainModeCaption: document.getElementById('main-mode-caption'),
+        compareCardLight: document.getElementById('compare-card-light'),
+        compareCardDark: document.getElementById('compare-card-dark'),
+        compareSvgLight: document.getElementById('compare-svg-light'),
+        compareSvgDark: document.getElementById('compare-svg-dark'),
+        readabilityStrip: document.getElementById('readability-strip'),
+        stripTitle: document.getElementById('strip-title'),
+        stripSub: document.getElementById('strip-sub'),
+        faviconTabMock: document.getElementById('favicon-tab-mock'),
+        previewAvatarCircle: document.getElementById('preview-avatar-circle'),
+        previewAvatarSquare: document.getElementById('preview-avatar-square'),
+        previewSize64: document.getElementById('preview-size-64'),
+        previewSize32: document.getElementById('preview-size-32'),
+        previewSize16: document.getElementById('preview-size-16'),
+        toast: document.getElementById('toast'),
+        toastMsg: document.getElementById('toast-msg'),
+      };
+
+      /**
+       * 格式化数值，避免多余浮点尾数
+       */
+      function fmt(num) {
+        return Number(Number(num).toFixed(2));
+      }
+
+      /**
+       * 根据锚点 (100, 56) 与间距生成围棋棋盘网格线数组
+       */
+      function generateGridLines(spacing) {
+        const verticals = [];
+        const horizontals = [];
+
+        // 竖线：x=100 仅上半部分 y=12..100，其余 x<100 为 y=12..188
+        verticals.push({ x: 100, y1: 12, y2: 100 });
+        for (let x = 100 - spacing; x >= 12; x -= spacing) {
+          verticals.push({ x: fmt(x), y1: 12, y2: 188 });
+        }
+        // 按 x 从小到大排序，保持导出代码整洁
+        verticals.sort((a, b) => a.x - b.x);
+
+        // 横线：以 y=56 为锚点向两侧等距扩展至 [12, 188]
+        const ySet = new Set([56]);
+        for (let y = 56 - spacing; y >= 12; y -= spacing) {
+          ySet.add(fmt(y));
+        }
+        for (let y = 56 + spacing; y <= 188; y += spacing) {
+          ySet.add(fmt(y));
+        }
+        Array.from(ySet)
+          .sort((a, b) => a - b)
+          .forEach((y) => horizontals.push({ x1: 12, x2: 100, y }));
+
+        return { verticals, horizontals };
+      }
+
+      /**
+       * 构建纯净、标准、缩进整洁的 SVG 源码
+       * @param {'light'|'dark'|'auto'} mode 渲染模式
+       * @param {string} idSuffix 用于页面多实例渲染时防止 clipPath ID 冲突；导出时传空字符串
+       */
+      function buildSVG(mode, idSuffix = '') {
+        const c = config;
+        const suffix = idSuffix ? `-${idSuffix}` : '';
+        const clipGoId = `clip-go-${mode}${suffix}`;
+        const clipPcbId = `clip-pcb-${mode}${suffix}`;
+
+        const goPath = 'M 100 12 A 44 44 0 0 1 100 100 A 44 44 0 0 0 100 188 A 88 88 0 0 1 100 12 Z';
+        const pcbPath = 'M 100 12 A 44 44 0 0 1 100 100 A 44 44 0 0 0 100 188 A 88 88 0 0 0 100 12 Z';
+
+        const { verticals, horizontals } = generateGridLines(c.gridSpacing);
+        const bendX = fmt(100 + c.bendDist);
+        const bendY = fmt(144 - c.bendDist);
+        const topRightLineY2 = fmt(108 - c.padRadius);
+        const midRightLineX2 = fmt(150 + c.padRadius);
+
+        // 根据模式确定颜色或 CSS 变量
+        const isAuto = mode === 'auto';
+        let goBg, goFg, pcbBg, pcbFg, outerStroke;
+
+        if (isAuto) {
+          goBg = 'var(--go-bg)';
+          goFg = 'var(--go-fg)';
+          pcbBg = 'var(--pcb-bg)';
+          pcbFg = 'var(--pcb-fg)';
+          outerStroke = 'var(--outer-stroke)';
+        } else if (mode === 'light') {
+          goBg = c.lightLightColor;
+          goFg = c.lightDarkColor;
+          pcbBg = c.lightDarkColor;
+          pcbFg = c.lightLightColor;
+          outerStroke = c.lightDarkColor;
+        } else {
+          // dark mode 极性反转
+          goBg = c.darkDarkColor;
+          goFg = c.darkLightColor;
+          pcbBg = c.darkLightColor;
+          pcbFg = c.darkDarkColor;
+          outerStroke = c.darkLightColor;
+        }
+
+        const styleBlock = isAuto
+          ? `  <style>
+    :root {
+      --go-bg: ${c.lightLightColor};
+      --go-fg: ${c.lightDarkColor};
+      --pcb-bg: ${c.lightDarkColor};
+      --pcb-fg: ${c.lightLightColor};
+      --outer-stroke: ${c.lightDarkColor};
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --go-bg: ${c.darkDarkColor};
+        --go-fg: ${c.darkLightColor};
+        --pcb-bg: ${c.darkLightColor};
+        --pcb-fg: ${c.darkDarkColor};
+        --outer-stroke: ${c.darkLightColor};
+      }
+    }
+  </style>\n`
+          : '';
+
+        const vLinesStr = verticals
+          .map((l) => `    <line x1="${l.x}" y1="${l.y1}" x2="${l.x}" y2="${l.y2}" />`)
+          .join('\n');
+        const hLinesStr = horizontals
+          .map((l) => `    <line x1="${l.x1}" y1="${l.y}" x2="${l.x2}" y2="${l.y}" />`)
+          .join('\n');
+
+        const pcbExtras = [];
+        if (c.showTopRight) {
+          pcbExtras.push(
+            `    <!-- 右上独立走线与端点焊盘 -->\n` +
+            `    <line x1="168" y1="38" x2="168" y2="${topRightLineY2}" stroke-width="${fmt(c.subTraceWidth)}" />\n` +
+            `    <circle cx="168" cy="108" r="${fmt(c.padRadius)}" fill="${pcbBg}" stroke="${pcbFg}" stroke-width="${fmt(c.padStrokeWidth)}" />`
+          );
+        }
+        if (c.showMidRight) {
+          pcbExtras.push(
+            `    <!-- 右中横向走线与端点焊盘 -->\n` +
+            `    <line x1="190" y1="130" x2="${midRightLineX2}" y2="130" stroke-width="${fmt(c.subTraceWidth)}" />\n` +
+            `    <circle cx="150" cy="130" r="${fmt(c.padRadius)}" fill="${pcbBg}" stroke="${pcbFg}" stroke-width="${fmt(c.padStrokeWidth)}" />`
+          );
+        }
+        if (c.showBottomRight) {
+          pcbExtras.push(
+            `    <!-- 右下 90° 直角走线 -->\n` +
+            `    <polyline points="132,190 132,154 176,154" stroke-width="${fmt(c.mainTraceWidth)}" />`
+          );
+        }
+
+        const outerRingStr =
+          c.outerStrokeWidth > 0
+            ? `\n  <!-- 外轮廓圆环 -->\n  <circle cx="100" cy="100" r="${fmt(c.outerRadius)}" fill="none" stroke="${outerStroke}" stroke-width="${fmt(c.outerStrokeWidth)}" />\n`
+            : '\n';
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+${styleBlock}  <defs>
+    <!-- 左侧+顶部太极区域（围棋） -->
+    <clipPath id="${clipGoId}">
+      <path d="${goPath}" />
+    </clipPath>
+    <!-- 右侧+底部太极区域（电路板） -->
+    <clipPath id="${clipPcbId}">
+      <path d="${pcbPath}" />
+    </clipPath>
+  </defs>
+
+  <!-- 基底：右侧电路板背景 -->
+  <circle cx="100" cy="100" r="88" fill="${pcbBg}" />
+
+  <!-- 左侧围棋区域 -->
+  <path d="${goPath}" fill="${goBg}" />
+
+  <!-- 围棋棋盘网格（以棋子中心为锚点，横平竖直） -->
+  <g clip-path="url(#${clipGoId})" stroke="${goFg}" stroke-width="${fmt(c.gridStrokeWidth)}" fill="none">
+    <!-- 竖线 -->
+${vLinesStr}
+    <!-- 横线 -->
+${hLinesStr}
+  </g>
+
+  <!-- 上圆心：围棋棋子 -->
+  <circle cx="100" cy="56" r="${fmt(c.stoneRadius)}" fill="${goBg}" stroke="${goFg}" stroke-width="${fmt(c.stoneStrokeWidth)}" />
+
+  <!-- 电路走线（含 45° 转折与过孔焊盘） -->
+  <g clip-path="url(#${clipPcbId})" fill="none" stroke="${pcbFg}" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- 主干走线：自下圆心 45° 转折向上 -->
+    <polyline points="100,144 ${bendX},${bendY} ${bendX},18" stroke-width="${fmt(c.mainTraceWidth)}" />${pcbExtras.length ? '\n' + pcbExtras.join('\n') : ''}
+  </g>
+
+  <!-- 下圆心：电路过孔（Via） -->
+  <circle cx="100" cy="144" r="${fmt(c.viaRadius)}" fill="${pcbBg}" stroke="${pcbFg}" stroke-width="${fmt(c.viaStrokeWidth)}" />${outerRingStr}</svg>`;
+      }
+
+      /**
+       * 将 SVG 字符串渲染到指定容器中并应用尺寸
+       */
+      function mountSVG(container, svgMarkup, sizePx) {
+        container.innerHTML = svgMarkup;
+        const svgEl = container.querySelector('svg');
+        if (svgEl) {
+          svgEl.setAttribute('width', sizePx);
+          svgEl.setAttribute('height', sizePx);
+          svgEl.style.display = 'block';
+        }
+      }
+
+      /**
+       * 刷新所有预览画布与底部多场景可读性条
+       */
+      function renderAll() {
+        const activeTheme = viewMode === 'dark' ? 'dark' : 'light';
+
+        // 1. 更新主画布背景样式
+        els.mainStage.classList.remove('bg-white', 'bg-[#0b1120]', 'bg-slate-100', 'bg-checker-light', 'bg-checker-dark');
+        if (viewMode === 'compare') {
+          els.mainStage.classList.add('bg-slate-100');
+        } else if (viewMode === 'dark') {
+          els.mainStage.classList.add(isCheckerBg ? 'bg-checker-dark' : 'bg-[#0b1120]');
+        } else {
+          els.mainStage.classList.add(isCheckerBg ? 'bg-checker-light' : 'bg-white');
+        }
+
+        // 2. 更新主预览区
+        if (viewMode === 'compare') {
+          els.singleWrapper.classList.add('hidden');
+          els.compareWrapper.classList.remove('hidden');
+
+          // 对比卡片背景
+          els.compareCardLight.classList.remove('bg-white', 'bg-checker-light');
+          els.compareCardLight.classList.add(isCheckerBg ? 'bg-checker-light' : 'bg-white');
+          els.compareCardDark.classList.remove('bg-[#0f172a]', 'bg-checker-dark');
+          els.compareCardDark.classList.add(isCheckerBg ? 'bg-checker-dark' : 'bg-[#0f172a]');
+
+          const compareSize = Math.min(previewZoom, 260);
+          mountSVG(els.compareSvgLight, buildSVG('light', 'cmp-l'), compareSize);
+          mountSVG(els.compareSvgDark, buildSVG('dark', 'cmp-d'), compareSize);
+        } else {
+          els.compareWrapper.classList.add('hidden');
+          els.singleWrapper.classList.remove('hidden');
+          mountSVG(els.mainSvgContainer, buildSVG(activeTheme, 'main'), previewZoom);
+          els.mainModeCaption.textContent =
+            activeTheme === 'dark'
+              ? 'DARK MODE · 200×200 VIEWBOX'
+              : 'LIGHT MODE · 200×200 VIEWBOX';
+        }
+
+        // 3. 更新底部多场景可读性预览条主题
+        const isStripDark = activeTheme === 'dark';
+        els.readabilityStrip.className = isStripDark
+          ? 'border-t border-slate-800 px-4 sm:px-6 py-4 transition-colors duration-200 bg-[#0f172a]'
+          : 'border-t border-slate-200 px-4 sm:px-6 py-4 transition-colors duration-200 bg-slate-50';
+        els.stripTitle.className = isStripDark
+          ? 'text-xs font-bold uppercase tracking-wider text-slate-200'
+          : 'text-xs font-bold uppercase tracking-wider text-slate-600';
+        els.stripSub.className = isStripDark
+          ? 'text-[11px] text-slate-400 mt-0.5'
+          : 'text-[11px] text-slate-400 mt-0.5';
+
+        const avatarBgClass = isStripDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300/80';
+        els.previewAvatarCircle.className = `w-14 h-14 rounded-full overflow-hidden border shadow-sm flex items-center justify-center p-1 ${avatarBgClass}`;
+        els.previewAvatarSquare.className = `w-14 h-14 rounded-2xl overflow-hidden border shadow-sm flex items-center justify-center p-1.5 ${avatarBgClass}`;
+        els.faviconTabMock.className = isStripDark
+          ? 'px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 flex items-center gap-1.5 shadow-sm text-slate-200'
+          : 'px-2.5 py-1.5 rounded-lg border border-slate-300/70 bg-white flex items-center gap-1.5 shadow-sm text-slate-600';
+        els.faviconTabMock.querySelector('span').className = isStripDark
+          ? 'text-[11px] text-slate-200 font-medium leading-none'
+          : 'text-[11px] text-slate-600 font-medium leading-none';
+
+        document.querySelectorAll('.strip-label').forEach((el) => {
+          el.className = isStripDark
+            ? 'strip-label text-[11px] font-mono text-slate-400'
+            : 'strip-label text-[11px] font-mono text-slate-500';
+        });
+
+        // 挂载底部各尺寸 SVG（使用独立 ID 后缀避免 clipPath 冲突）
+        mountSVG(els.previewAvatarCircle, buildSVG(activeTheme, 'av-c'), 46);
+        mountSVG(els.previewAvatarSquare, buildSVG(activeTheme, 'av-s'), 44);
+        mountSVG(els.previewSize64, buildSVG(activeTheme, 's64'), 64);
+        mountSVG(els.previewSize32, buildSVG(activeTheme, 's32'), 32);
+        mountSVG(els.previewSize16, buildSVG(activeTheme, 's16'), 16);
+      }
+
+      /**
+       * 同步工作台所有控件的 UI 显示值
+       */
+      function syncControlsUI() {
+        const rangeKeys = [
+          'outerRadius',
+          'outerStrokeWidth',
+          'gridStrokeWidth',
+          'gridSpacing',
+          'stoneRadius',
+          'stoneStrokeWidth',
+          'viaRadius',
+          'viaStrokeWidth',
+          'mainTraceWidth',
+          'bendDist',
+          'subTraceWidth',
+          'padRadius',
+          'padStrokeWidth',
+        ];
+        rangeKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          const badge = document.getElementById(`val-${key}`);
+          if (input) input.value = config[key];
+          if (badge) badge.textContent = fmt(config[key]);
+        });
+
+        const boolKeys = ['syncStoneVia', 'showTopRight', 'showMidRight', 'showBottomRight'];
+        boolKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          if (input) input.checked = config[key];
+        });
+
+        const colorKeys = ['lightDarkColor', 'lightLightColor', 'darkDarkColor', 'darkLightColor'];
+        colorKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          const hexEl = document.getElementById(`hex-${key}`);
+          if (input) input.value = config[key];
+          if (hexEl) hexEl.textContent = config[key].toUpperCase();
+        });
+      }
+
+      /**
+       * 触发浏览器下载 SVG 文件
+       */
+      function downloadSVG(filename, svgContent) {
+        const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`已导出 ${filename}`);
+      }
+
+      /**
+       * 复制文本到剪贴板（兼容 iFrame 环境）
+       */
+      function copyToClipboard(text, label) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(`已复制 ${label} SVG 代码`);
+        } catch (err) {
+          showToast('复制失败，请手动导出文件');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      /**
+       * 显示底部 Toast 提示
+       */
+      function showToast(message) {
+        els.toastMsg.textContent = message;
+        els.toast.classList.remove('translate-y-12', 'opacity-0');
+        els.toast.classList.add('translate-y-0', 'opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('translate-y-0', 'opacity-100');
+          els.toast.classList.add('translate-y-12', 'opacity-0');
+        }, 2200);
+      }
+
+      /**
+       * 绑定所有事件监听器
+       */
+      function bindEvents() {
+        // 数值滑块监听
+        const rangeKeys = [
+          'outerRadius',
+          'outerStrokeWidth',
+          'gridStrokeWidth',
+          'gridSpacing',
+          'stoneRadius',
+          'stoneStrokeWidth',
+          'viaRadius',
+          'viaStrokeWidth',
+          'mainTraceWidth',
+          'bendDist',
+          'subTraceWidth',
+          'padRadius',
+          'padStrokeWidth',
+        ];
+        rangeKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          input.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            config[key] = val;
+
+            // 棋子与过孔尺寸联动处理
+            if (config.syncStoneVia) {
+              if (key === 'stoneRadius') config.viaRadius = val;
+              if (key === 'viaRadius') config.stoneRadius = val;
+              if (key === 'stoneStrokeWidth') config.viaStrokeWidth = val;
+              if (key === 'viaStrokeWidth') config.stoneStrokeWidth = val;
+            }
+
+            syncControlsUI();
+            renderAll();
+          });
+        });
+
+        // 复选框监听
+        const boolKeys = ['syncStoneVia', 'showTopRight', 'showMidRight', 'showBottomRight'];
+        boolKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          input.addEventListener('change', (e) => {
+            config[key] = e.target.checked;
+            // 若重新开启联动，立即将过孔与棋子对齐
+            if (key === 'syncStoneVia' && config.syncStoneVia) {
+              config.viaRadius = config.stoneRadius;
+              config.viaStrokeWidth = config.stoneStrokeWidth;
+              syncControlsUI();
+            }
+            renderAll();
+          });
+        });
+
+        // 颜色选择器监听
+        const colorKeys = ['lightDarkColor', 'lightLightColor', 'darkDarkColor', 'darkLightColor'];
+        colorKeys.forEach((key) => {
+          const input = document.getElementById(key);
+          input.addEventListener('input', (e) => {
+            config[key] = e.target.value.toUpperCase();
+            syncControlsUI();
+            renderAll();
+          });
+        });
+
+        // 重置为原始配置
+        els.btnReset.addEventListener('click', () => {
+          config = { ...DEFAULT_CONFIG };
+          syncControlsUI();
+          renderAll();
+          showToast('已重置为图 02 原始默认配置');
+        });
+
+        // 视图模式切换
+        document.querySelectorAll('.view-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            viewMode = btn.dataset.view;
+            document.querySelectorAll('.view-btn').forEach((b) => {
+              const active = b.dataset.view === viewMode;
+              b.className = active
+                ? 'view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-all bg-white text-slate-900 shadow-sm'
+                : 'view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900';
+            });
+            renderAll();
+          });
+        });
+
+        // 背景画布切换（纯色 / 透明棋盘格）
+        els.btnBgToggle.addEventListener('click', () => {
+          isCheckerBg = !isCheckerBg;
+          els.bgLabel.textContent = isCheckerBg ? '透明棋盘格' : '纯色背景';
+          els.bgIndicator.className = isCheckerBg
+            ? 'w-3.5 h-3.5 rounded-sm border border-slate-300 bg-checker-light inline-block'
+            : 'w-3.5 h-3.5 rounded-sm border border-slate-300 bg-white inline-block';
+          renderAll();
+        });
+
+        // 预览缩放滑块
+        els.previewZoom.addEventListener('input', (e) => {
+          previewZoom = parseInt(e.target.value, 10);
+          els.valPreviewZoom.textContent = `${previewZoom}px`;
+          renderAll();
+        });
+
+        // 导出按钮
+        els.btnExportLight.addEventListener('click', () => {
+          downloadSVG('logo-light.svg', buildSVG('light'));
+        });
+        els.btnExportDark.addEventListener('click', () => {
+          downloadSVG('logo-dark.svg', buildSVG('dark'));
+        });
+        els.btnExportAuto.addEventListener('click', () => {
+          downloadSVG('logo-auto.svg', buildSVG('auto'));
+        });
+
+        // 复制 SVG 代码（根据当前视图模式复制对应纯净源码）
+        els.btnCopySvg.addEventListener('click', () => {
+          if (viewMode === 'dark') {
+            copyToClipboard(buildSVG('dark'), '深色模式');
+          } else if (viewMode === 'compare') {
+            copyToClipboard(buildSVG('auto'), '深浅自适应');
+          } else {
+            copyToClipboard(buildSVG('light'), '浅色模式');
+          }
+        });
+      }
+
+      // 初始化
+      syncControlsUI();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
