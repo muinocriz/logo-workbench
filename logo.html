@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>太阳系轨道 Logo 调参工作台</title>
+  <style>
+    /* =========================================
+       Swiss-Style Studio Design Tokens
+       ========================================= */
+    :root {
+      --bg-app: #F5F6F8;
+      --bg-sidebar: #FFFFFF;
+      --bg-panel: #FFFFFF;
+      --bg-subtle: #F1F3F6;
+      --bg-hover: #E9EDF2;
+      --border: #E2E6EC;
+      --border-strong: #CBD2DC;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #13243D;
+      --accent-hover: #1E3A5F;
+      --accent-soft: #EEF2F6;
+      --danger: #DC2626;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================
+       Main Split Layout
+       ========================================= */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Left Control Sidebar */
+    .sidebar {
+      width: 376px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-sidebar);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 99px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-sidebar);
+    }
+
+    /* Section Blocks */
+    .section {
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Presets Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .preset-btn .preset-desc {
+      font-size: 10px;
+      opacity: 0.72;
+      font-weight: 400;
+    }
+
+    /* Control Rows */
+    .control-row {
+      margin-bottom: 12px;
+    }
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .control-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Range Input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: var(--border);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .segmented.full {
+      display: flex;
+      width: 100%;
+    }
+
+    .seg-btn {
+      flex: 1;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch-row span {
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border-strong);
+      border-radius: 99px;
+      transition: background 0.18s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(15px);
+    }
+
+    /* Layer Pills */
+    .layer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .layer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .layer-pill input {
+      display: none;
+    }
+
+    .layer-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      transition: background 0.15s ease;
+    }
+
+    .layer-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .layer-pill.active .dot {
+      background: var(--accent);
+    }
+
+    /* Color Pickers */
+    .color-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel);
+    }
+
+    .color-item label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-hex {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      text-transform: uppercase;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 3px;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 11.5px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* =========================================
+       Right Workspace
+       ========================================= */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .toolbar {
+      padding: 12px 24px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .zoom-control input[type="range"] {
+      width: 96px;
+    }
+
+    .workspace-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Main Preview Stage */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      min-height: 360px;
+    }
+
+    .stage-grid.dual {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .preview-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      overflow: hidden;
+      transition: background-color 0.2s ease;
+    }
+
+    .preview-card.checker-light {
+      background-color: #FFFFFF !important;
+      background-image:
+        linear-gradient(45deg, #E8ECEF 25%, transparent 25%),
+        linear-gradient(-45deg, #E8ECEF 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E8ECEF 75%),
+        linear-gradient(-45deg, transparent 75%, #E8ECEF 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .preview-card.checker-dark {
+      background-color: #1A1D24 !important;
+      background-image:
+        linear-gradient(45deg, #252A34 25%, transparent 25%),
+        linear-gradient(-45deg, #252A34 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #252A34 75%),
+        linear-gradient(-45deg, transparent 75%, #252A34 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.08);
+      color: var(--text-secondary);
+      backdrop-filter: blur(4px);
+    }
+
+    .preview-card.is-dark .card-badge {
+      background: rgba(255, 255, 255, 0.12);
+      color: #E2E8F0;
+    }
+
+    .svg-stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease-out;
+    }
+
+    .svg-stage-wrap svg {
+      width: 280px;
+      height: 280px;
+      display: block;
+    }
+
+    /* Multi-Format Readability Strip */
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .panel-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .readability-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 8px 0 4px;
+    }
+
+    .thumb-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .thumb-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .thumb-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+    }
+    .thumb-circle svg { width: 54px; height: 54px; }
+
+    .thumb-squircle {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+    }
+    .thumb-squircle svg { width: 54px; height: 54px; }
+
+    .thumb-32 {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+    }
+    .thumb-32 svg { width: 28px; height: 28px; }
+
+    .thumb-16 {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+    }
+    .thumb-16 svg { width: 14px; height: 14px; }
+
+    .thumb-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Export Panel */
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .export-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-block-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .export-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .export-options {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .export-options select {
+      appearance: none;
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 24px 5px 10px;
+      font-size: 12px;
+      color: var(--text-primary);
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%), linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+      background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       Responsive Adjustments
+       ========================================= */
+    @media (max-width: 960px) {
+      .app-shell {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .sidebar-scroll {
+        overflow-y: visible;
+      }
+      .workspace {
+        height: auto;
+        overflow: visible;
+      }
+      .stage-grid.dual,
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =====================================
+         LEFT WORKBENCH (调参工作台)
+         ===================================== -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <div class="brand-title">太阳系轨道 Logo 工作台</div>
+          <div class="brand-sub">极简单色矢量参数化编辑器</div>
+        </div>
+        <button id="btnResetTop" class="btn btn-sm" type="button" title="恢复默认参数">重置默认</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- 1. 典型预设配置 -->
+        <section class="section">
+          <div class="section-title">
+            <span>典型预设配置</span>
+          </div>
+          <div class="preset-grid" id="presetGrid"></div>
+        </section>
+
+        <!-- 2. 线条与构图 -->
+        <section class="section">
+          <div class="section-title"><span>线条与构图</span></div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>主线宽</span>
+              <span class="control-val" id="val-strokeWidth">1.30</span>
+            </div>
+            <input type="range" id="ctrl-strokeWidth" min="0.6" max="3.6" step="0.05" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>轨道线宽比例</span>
+              <span class="control-val" id="val-orbitStrokeRatio">1.00×</span>
+            </div>
+            <input type="range" id="ctrl-orbitStrokeRatio" min="0.5" max="1.2" step="0.05" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label"><span>端点风格</span></div>
+            <div class="segmented full" id="ctrl-linecap">
+              <button type="button" class="seg-btn active" data-val="round">圆角 (Round)</button>
+              <button type="button" class="seg-btn" data-val="butt">平头 (Butt)</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>整体缩放</span>
+              <span class="control-val" id="val-scale">1.00×</span>
+            </div>
+            <input type="range" id="ctrl-scale" min="0.65" max="1.25" step="0.01" />
+          </div>
+
+          <div class="control-grid-2">
+            <div class="control-row">
+              <div class="control-label">
+                <span>水平偏移</span>
+                <span class="control-val" id="val-offsetX">0.0</span>
+              </div>
+              <input type="range" id="ctrl-offsetX" min="-20" max="20" step="0.5" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>垂直偏移</span>
+                <span class="control-val" id="val-offsetY">10.0</span>
+              </div>
+              <input type="range" id="ctrl-offsetY" min="-15" max="25" step="0.5" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 天体与细节 -->
+        <section class="section">
+          <div class="section-title"><span>天体与细节</span></div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>中心恒星半径</span>
+              <span class="control-val" id="val-sunRadius">8.6</span>
+            </div>
+            <input type="range" id="ctrl-sunRadius" min="5.0" max="13.0" step="0.1" />
+          </div>
+
+          <label class="switch-row">
+            <span>镂空恒星内部贯穿线</span>
+            <span class="switch">
+              <input type="checkbox" id="ctrl-cutoutSun" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <label class="switch-row">
+            <span>恒星实心填充</span>
+            <span class="switch">
+              <input type="checkbox" id="ctrl-sunSolid" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <label class="switch-row" style="margin-bottom: 10px;">
+            <span>行星实心填充</span>
+            <span class="switch">
+              <input type="checkbox" id="ctrl-planetSolid" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>行星缩放</span>
+              <span class="control-val" id="val-planetScale">1.00×</span>
+            </div>
+            <input type="range" id="ctrl-planetScale" min="0.6" max="1.6" step="0.02" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>轨道镂空间隙</span>
+              <span class="control-val" id="val-cutoutGap">0.0</span>
+            </div>
+            <input type="range" id="ctrl-cutoutGap" min="0.0" max="3.0" step="0.1" />
+          </div>
+
+          <div class="control-grid-2">
+            <div class="control-row">
+              <div class="control-label">
+                <span>土星光环倾角</span>
+                <span class="control-val" id="val-saturnAngle">11°</span>
+              </div>
+              <input type="range" id="ctrl-saturnAngle" min="-30" max="45" step="1" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>光环比例</span>
+                <span class="control-val" id="val-saturnRingScale">1.00×</span>
+              </div>
+              <input type="range" id="ctrl-saturnRingScale" min="0.7" max="1.4" step="0.02" />
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>彗星与尾点比例</span>
+              <span class="control-val" id="val-cometScale">1.00×</span>
+            </div>
+            <input type="range" id="ctrl-cometScale" min="0.6" max="1.5" step="0.05" />
+          </div>
+        </section>
+
+        <!-- 4. 图层开关 -->
+        <section class="section">
+          <div class="section-title"><span>图层开关</span></div>
+          <div class="layer-grid" id="layerGrid"></div>
+        </section>
+
+        <!-- 5. 配色方案 -->
+        <section class="section">
+          <div class="section-title"><span>配色方案</span></div>
+          <div class="control-grid-2">
+            <div class="color-item">
+              <label for="ctrl-lightColor">浅色线条</label>
+              <div class="color-input-wrap">
+                <span class="color-hex" id="val-lightColor">#13243D</span>
+                <input type="color" id="ctrl-lightColor" />
+              </div>
+            </div>
+            <div class="color-item">
+              <label for="ctrl-lightBg">浅色底色</label>
+              <div class="color-input-wrap">
+                <span class="color-hex" id="val-lightBg">#FFFFFF</span>
+                <input type="color" id="ctrl-lightBg" />
+              </div>
+            </div>
+            <div class="color-item">
+              <label for="ctrl-darkColor">深色线条</label>
+              <div class="color-input-wrap">
+                <span class="color-hex" id="val-darkColor">#FFFFFF</span>
+                <input type="color" id="ctrl-darkColor" />
+              </div>
+            </div>
+            <div class="color-item">
+              <label for="ctrl-darkBg">深色底色</label>
+              <div class="color-input-wrap">
+                <span class="color-hex" id="val-darkBg">#121212</span>
+                <input type="color" id="ctrl-darkBg" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btnResetBottom" class="btn btn-full" type="button">一键重置默认配置</button>
+      </div>
+    </aside>
+
+    <!-- =====================================
+         RIGHT WORKSPACE (实时渲染与导出)
+         ===================================== -->
+    <main class="workspace">
+      <!-- Top Toolbar -->
+      <header class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented" id="ctrl-viewMode">
+            <button type="button" class="seg-btn" data-val="light">浅色模式</button>
+            <button type="button" class="seg-btn" data-val="dark">深色模式</button>
+            <button type="button" class="seg-btn active" data-val="dual">双模式对比</button>
+          </div>
+
+          <div class="segmented" id="ctrl-bgStyle">
+            <button type="button" class="seg-btn active" data-val="solid">纯色背景</button>
+            <button type="button" class="seg-btn" data-val="checker">透明棋盘格</button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <div class="zoom-control">
+            <span style="font-size: 11.5px; color: var(--text-secondary);">缩放</span>
+            <input type="range" id="ctrl-zoom" min="50" max="200" step="5" value="100" />
+            <span class="control-val" id="val-zoom">100%</span>
+            <button type="button" class="btn btn-sm" id="btnZoomReset" style="padding: 2px 7px;">1:1</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div class="workspace-body">
+        <!-- Main Live Stage -->
+        <section class="stage-grid dual" id="stageGrid">
+          <div class="preview-card" id="cardLight">
+            <span class="card-badge">浅色模式 · Light</span>
+            <div class="svg-stage-wrap" id="stageLight"></div>
+          </div>
+          <div class="preview-card is-dark" id="cardDark">
+            <span class="card-badge">深色模式 · Dark</span>
+            <div class="svg-stage-wrap" id="stageDark"></div>
+          </div>
+        </section>
+
+        <!-- Multi-Format & Low-Res Readability Strip -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">多尺寸与头像可读性预览</div>
+            <div class="panel-hint" id="thumbThemeHint">当前预览：浅色主题</div>
+          </div>
+          <div class="readability-strip">
+            <div class="thumb-item">
+              <div class="thumb-box thumb-circle" id="thumb-circle"></div>
+              <span class="thumb-label">圆形头像 · 64px</span>
+            </div>
+            <div class="thumb-item">
+              <div class="thumb-box thumb-squircle" id="thumb-squircle"></div>
+              <span class="thumb-label">圆角方形 · 64px</span>
+            </div>
+            <div class="thumb-item">
+              <div class="thumb-box thumb-32" id="thumb-32"></div>
+              <span class="thumb-label">应用图标 · 32×32</span>
+            </div>
+            <div class="thumb-item">
+              <div class="thumb-box thumb-16" id="thumb-16"></div>
+              <span class="thumb-label">Favicon · 16×16</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Export Panel -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">导出 SVG / PNG</div>
+            <div class="panel-hint">独立矢量路径与真透明遮罩，可直接用于生产环境</div>
+          </div>
+
+          <div class="export-grid">
+            <!-- SVG Export -->
+            <div class="export-block">
+              <div class="export-block-title">
+                <span>矢量 SVG 导出</span>
+                <span style="font-weight: 400; color: var(--text-muted); font-size: 11px;">viewBox 200×200</span>
+              </div>
+              <div class="export-btn-row">
+                <button type="button" class="btn btn-primary" id="btnExportSvgLight">导出浅色 SVG</button>
+                <button type="button" class="btn btn-primary" id="btnExportSvgDark">导出深色 SVG</button>
+                <button type="button" class="btn" id="btnExportSvgAdaptive">导出自适应 SVG</button>
+                <button type="button" class="btn" id="btnCopySvg">复制 SVG 代码</button>
+              </div>
+            </div>
+
+            <!-- PNG Export -->
+            <div class="export-block">
+              <div class="export-block-title">
+                <span>高清 PNG 位图导出</span>
+                <div class="export-options">
+                  <select id="pngSize" aria-label="PNG 分辨率">
+                    <option value="512">512 × 512</option>
+                    <option value="1024" selected>1024 × 1024</option>
+                    <option value="2048">2048 × 2048</option>
+                  </select>
+                  <select id="pngBg" aria-label="PNG 背景">
+                    <option value="transparent" selected>透明背景</option>
+                    <option value="solid">含预览底色</option>
+                  </select>
+                </div>
+              </div>
+              <div class="export-btn-row">
+                <button type="button" class="btn btn-primary" id="btnExportPngLight">导出浅色 PNG</button>
+                <button type="button" class="btn btn-primary" id="btnExportPngDark">导出深色 PNG</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. Default State & Presets
+         ========================================= */
+      const DEFAULT_STATE = {
+        strokeWidth: 1.3,
+        orbitStrokeRatio: 1.0,
+        linecap: 'round',
+        scale: 1.0,
+        offsetX: 0,
+        offsetY: 10,
+        sunRadius: 8.6,
+        cutoutSun: false,
+        sunSolid: false,
+        planetSolid: false,
+        planetScale: 1.0,
+        cutoutGap: 0.0,
+        saturnAngle: 11,
+        saturnRingScale: 1.0,
+        cometScale: 1.0,
+        layers: {
+          leftOuter: true,
+          leftInner: true,
+          rightOuter: true,
+          rightMid: true,
+          rightInner: true,
+          mainCurve: true,
+          comet: true,
+          tailDot: true,
+          saturn: true,
+          planets: true
+        },
+        lightColor: '#13243D',
+        lightBg: '#FFFFFF',
+        darkColor: '#FFFFFF',
+        darkBg: '#121212'
+      };
+
+      const PRESETS = [
+        {
+          id: 'classic',
+          name: '经典极简',
+          desc: '默认均衡单线比例',
+          config: {}
+        },
+        {
+          id: 'icon-bold',
+          name: '小图标粗线',
+          desc: '适配 16/32px 清晰识别',
+          config: {
+            strokeWidth: 2.3,
+            orbitStrokeRatio: 0.9,
+            sunRadius: 9.6,
+            planetScale: 1.22,
+            cutoutSun: true,
+            cutoutGap: 1.0,
+            layers: { rightInner: false }
+          }
+        },
+        {
+          id: 'clean-cutout',
+          name: '纯净镂空',
+          desc: '呼吸感间隙与清爽层次',
+          config: {
+            strokeWidth: 1.5,
+            orbitStrokeRatio: 0.85,
+            cutoutSun: true,
+            cutoutGap: 1.2,
+            lightColor: '#0F172A',
+            darkColor: '#F8FAFC'
+          }
+        },
+        {
+          id: 'editorial',
+          name: '极细画报',
+          desc: '精致纤细的杂志视觉',
+          config: {
+            strokeWidth: 0.95,
+            orbitStrokeRatio: 0.9,
+            sunRadius: 8.2,
+            planetScale: 0.92,
+            lightColor: '#13243D',
+            darkColor: '#FFFFFF'
+          }
+        },
+        {
+          id: 'solid-minimal',
+          name: '实心极简',
+          desc: '实心行星对比与高辨识',
+          config: {
+            strokeWidth: 1.8,
+            orbitStrokeRatio: 0.85,
+            sunRadius: 8.8,
+            sunSolid: false,
+            planetSolid: true,
+            cutoutSun: true,
+            lightColor: '#111111',
+            darkColor: '#FFFFFF',
+            layers: { rightInner: false }
+          }
+        }
+      ];
+
+      const LAYER_DEFS = [
+        { key: 'leftOuter', label: '左侧外轨' },
+        { key: 'leftInner', label: '左侧内轨' },
+        { key: 'rightOuter', label: '右侧外轨' },
+        { key: 'rightMid', label: '右侧中轨' },
+        { key: 'rightInner', label: '右侧内轨' },
+        { key: 'mainCurve', label: '主 S 轨迹' },
+        { key: 'comet', label: '顶部彗星' },
+        { key: 'tailDot', label: '底部尾点' },
+        { key: 'saturn', label: '土星' },
+        { key: 'planets', label: '其他轨道行星' }
+      ];
+
+      let state = cloneState(DEFAULT_STATE);
+      let activePresetId = 'classic';
+      let viewMode = 'dual'; // 'light' | 'dark' | 'dual'
+      let bgStyle = 'solid'; // 'solid' | 'checker'
+      let zoom = 100;
+
+      function cloneState(src) {
+        return {
+          ...src,
+          layers: { ...src.layers }
+        };
+      }
+
+      /* =========================================
+         2. Core SVG Generator (Exact Geometry)
+         ========================================= */
+      function buildSVG(options) {
+        const {
+          color,
+          adaptive = false,
+          idSuffix = '',
+          width = 200,
+          height = 200,
+          bgColor = null
+        } = options;
+
+        const s = state;
+        const L = s.layers;
+        const strokeCol = adaptive ? 'var(--logo-color)' : color;
+        const orbitStroke = +(s.strokeWidth * s.orbitStrokeRatio).toFixed(3);
+        const linejoin = s.linecap === 'round' ? 'round' : 'miter';
+
+        // Unique mask IDs to prevent DOM collisions across multiple previews
+        const mOrbit = `orbit-cutout${idSuffix}`;
+        const mSun = `sun-cutout${idSuffix}`;
+        const mSaturn = `saturn-ring-cutout${idSuffix}`;
+
+        // Planet radii
+        const rTop = +(3.4 * s.planetScale).toFixed(3);
+        const rSaturn = +(5.0 * s.planetScale).toFixed(3);
+        const rRightInner = +(2.6 * s.planetScale).toFixed(3);
+        const rRightMid = +(2.2 * s.planetScale).toFixed(3);
+
+        // Cutout circles in orbit-cutout (only punch out visible planets)
+        const orbitCutouts = [];
+        if (L.planets && L.leftOuter) {
+          orbitCutouts.push(`<circle cx="103.2" cy="70.4" r="${+(rTop + s.cutoutGap).toFixed(3)}" fill="#000000"/>`);
+        }
+        if (L.saturn) {
+          orbitCutouts.push(`<circle cx="60.1" cy="84.8" r="${+(rSaturn + s.cutoutGap).toFixed(3)}" fill="#000000"/>`);
+        }
+        if (L.planets && L.rightInner) {
+          orbitCutouts.push(`<circle cx="134.8" cy="112.2" r="${+(rRightInner + s.cutoutGap).toFixed(3)}" fill="#000000"/>`);
+        }
+        if (L.planets && L.rightMid) {
+          orbitCutouts.push(`<circle cx="157.4" cy="112.3" r="${+(rRightMid + s.cutoutGap).toFixed(3)}" fill="#000000"/>`);
+        }
+
+        // Group transform
+        const tx = +(100 + s.offsetX).toFixed(3);
+        const ty = +(100 + s.offsetY).toFixed(3);
+        const sc = +s.scale.toFixed(3);
+        const groupTransform = `translate(${tx}, ${ty}) scale(${sc}) translate(-100, -100)`;
+
+        // Comet transform around pivot (96.4, 29.8)
+        const cs = +s.cometScale.toFixed(3);
+        const cometTransform = cs === 1 ? '' : ` transform="translate(96.4, 29.8) scale(${cs}) translate(-96.4, -29.8)"`;
+
+        // Saturn ring geometry
+        const ringRx = +(10.4 * s.saturnRingScale * s.planetScale).toFixed(3);
+        const ringRy = +(2.7 * s.saturnRingScale * s.planetScale).toFixed(3);
+        const saturnCutoutR = +(rSaturn + s.cutoutGap * 0.6).toFixed(3);
+
+        // Adaptive CSS block if requested
+        const adaptiveStyle = adaptive
+          ? `\n  <style>\n    :root { --logo-color: ${s.lightColor}; }\n    @media (prefers-color-scheme: dark) {\n      :root { --logo-color: ${s.darkColor}; }\n    }\n  </style>`
+          : '';
+
+        const bgRect = bgColor
+          ? `\n  <rect width="200" height="200" fill="${bgColor}"/>`
+          : '';
+
+        // Orbit paths
+        const orbitPaths = [];
+        if (L.leftOuter) {
+          orbitPaths.push(`<path d="M 87.5 115.4 C 54.0 123.6 23.6 116.8 23.6 101.5 C 23.6 84.5 55.2 70.4 95.8 70.1 C 118.2 70.0 130.5 76.8 125.2 88.2 C 121.8 95.6 115.6 101.5 108.5 106.5"/>`);
+        }
+        if (L.leftInner) {
+          orbitPaths.push(`<path d="M 86.2 113.5 C 63.0 115.2 45.4 107.6 45.4 97.4 C 45.4 86.2 66.2 79.4 95.2 79.6 C 114.5 79.8 124.2 86.0 120.2 94.8 C 118.2 99.2 114.8 102.5 110.5 105.5"/>`);
+        }
+        if (L.rightOuter) {
+          orbitPaths.push(`<path d="M 127.7 94.0 C 156.8 94.6 177.5 103.0 177.5 113.8 C 177.5 126.8 144.8 139.2 103.5 139.2 C 87.2 139.2 72.8 138.0 62.4 136.6"/>`);
+        }
+        if (L.rightMid) {
+          orbitPaths.push(`<path d="M 121.9 98.8 C 143.8 99.6 159.4 105.6 159.4 113.2 C 159.4 122.4 134.8 129.2 104.2 129.2 C 95.5 129.2 87.6 128.6 81.4 127.8"/>`);
+        }
+        if (L.rightInner) {
+          orbitPaths.push(`<path d="M 116.5 103.5 C 128.8 104.2 136.8 107.6 136.8 112.0 C 136.8 116.6 127.8 120.0 115.4 120.6"/>`);
+        }
+
+        const planetFill = s.planetSolid ? strokeCol : 'none';
+        const sunFill = s.sunSolid ? strokeCol : 'none';
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${width}" height="${height}" fill="none" role="img" aria-label="极简单色太阳系轨道标志">${adaptiveStyle}
+  <defs>
+    <mask id="${mOrbit}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#FFFFFF"/>
+      ${orbitCutouts.join('\n      ')}
+    </mask>
+    <mask id="${mSun}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#FFFFFF"/>
+      <circle cx="101.8" cy="109.2" r="${+(s.sunRadius + s.cutoutGap).toFixed(3)}" fill="#000000"/>
+    </mask>
+    <mask id="${mSaturn}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#FFFFFF"/>
+      <circle cx="60.1" cy="84.8" r="${saturnCutoutR}" fill="#000000"/>
+      <rect x="40" y="85.2" width="40" height="20" fill="#FFFFFF" transform="rotate(${s.saturnAngle} 60.1 85.2)"/>
+    </mask>
+  </defs>${bgRect}
+  <g transform="${groupTransform}" stroke="${strokeCol}" stroke-width="${s.strokeWidth}" stroke-linecap="${s.linecap}" stroke-linejoin="${linejoin}">
+    ${L.comet ? `<g${cometTransform}>
+      <path d="M 101.6 30.2 C 97.6 28.4 95.2 26.2 93.2 26.6 C 91.5 27.0 91.1 29.0 91.8 30.8 C 92.6 32.7 95.4 33.1 101.6 31.8"/>
+      <path d="M 99.1 30.6 C 96.4 29.1 94.3 27.9 93.4 28.4 C 92.6 28.8 92.9 30.6 94.0 31.1 C 95.2 31.6 97.2 31.3 99.1 30.6 Z" fill="${strokeCol}" stroke="none"/>
+    </g>` : ''}
+    ${L.mainCurve ? `<path d="M 105.2 31.9 C 127.0 37.5 149.2 44.8 148.8 61.5 C 148.4 76.2 135.5 89.2 114.5 104.0 C 98.0 115.6 80.5 125.0 61.5 133.2 C 45.2 140.2 39.2 145.6 43.2 150.2 C 47.4 154.8 62.5 154.0 76.8 150.2"${s.cutoutSun ? ` mask="url(#${mSun})"` : ''}/>` : ''}
+    ${L.tailDot ? `<circle cx="79.9" cy="149.6" r="${+(1.25 * s.cometScale).toFixed(3)}" fill="${strokeCol}" stroke="none"/>` : ''}
+    ${orbitPaths.length ? `<g mask="url(#${mOrbit})" stroke-width="${orbitStroke}">
+      ${orbitPaths.join('\n      ')}
+    </g>` : ''}
+    <circle cx="101.8" cy="109.2" r="${s.sunRadius}" fill="${sunFill}"/>
+    ${L.saturn ? `<circle cx="60.1" cy="84.8" r="${rSaturn}" fill="${planetFill}"/>
+    <g mask="url(#${mSaturn})">
+      <ellipse cx="60.1" cy="85.2" rx="${ringRx}" ry="${ringRy}" transform="rotate(${s.saturnAngle} 60.1 85.2)"/>
+    </g>` : ''}
+    ${L.planets && L.leftOuter ? `<circle cx="103.2" cy="70.4" r="${rTop}" fill="${planetFill}"/>` : ''}
+    ${L.planets && L.rightInner ? `<circle cx="134.8" cy="112.2" r="${rRightInner}" fill="${planetFill}"/>` : ''}
+    ${L.planets && L.rightMid ? `<circle cx="157.4" cy="112.3" r="${rRightMid}" fill="${planetFill}"/>` : ''}
+  </g>
+</svg>`;
+      }
+
+      /* =========================================
+         3. UI Initialization & Binding
+         ========================================= */
+      const $ = (id) => document.getElementById(id);
+
+      function initPresets() {
+        const grid = $('presetGrid');
+        grid.innerHTML = PRESETS.map((p) => `
+          <button type="button" class="preset-btn${p.id === activePresetId ? ' active' : ''}" data-preset="${p.id}">
+            <span>${p.name}</span>
+            <span class="preset-desc">${p.desc}</span>
+          </button>
+        `).join('');
+
+        grid.addEventListener('click', (e) => {
+          const btn = e.target.closest('.preset-btn');
+          if (!btn) return;
+          applyPreset(btn.dataset.preset);
+        });
+      }
+
+      function initLayers() {
+        const grid = $('layerGrid');
+        grid.innerHTML = LAYER_DEFS.map((item) => `
+          <label class="layer-pill active" data-layer="${item.key}">
+            <input type="checkbox" checked />
+            <span class="dot"></span>
+            <span>${item.label}</span>
+          </label>
+        `).join('');
+
+        grid.addEventListener('change', (e) => {
+          const pill = e.target.closest('.layer-pill');
+          if (!pill) return;
+          const key = pill.dataset.layer;
+          state.layers[key] = e.target.checked;
+          pill.classList.toggle('active', e.target.checked);
+          clearActivePreset();
+          renderAll();
+        });
+      }
+
+      function applyPreset(presetId) {
+        const preset = PRESETS.find((p) => p.id === presetId);
+        if (!preset) return;
+        const next = cloneState(DEFAULT_STATE);
+        Object.keys(preset.config).forEach((k) => {
+          if (k === 'layers') {
+            next.layers = { ...next.layers, ...preset.config.layers };
+          } else {
+            next[k] = preset.config[k];
+          }
+        });
+        state = next;
+        activePresetId = presetId;
+        syncControlsFromState();
+        renderAll();
+        showToast(`已切换预设：${preset.name}`);
+      }
+
+      function clearActivePreset() {
+        if (!activePresetId) return;
+        activePresetId = null;
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+      }
+
+      function syncControlsFromState() {
+        // Presets active state
+        document.querySelectorAll('.preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.preset === activePresetId);
+        });
+
+        // Numeric sliders
+        const sliders = [
+          ['strokeWidth', (v) => v.toFixed(2)],
+          ['orbitStrokeRatio', (v) => v.toFixed(2) + '×'],
+          ['scale', (v) => v.toFixed(2) + '×'],
+          ['offsetX', (v) => v.toFixed(1)],
+          ['offsetY', (v) => v.toFixed(1)],
+          ['sunRadius', (v) => v.toFixed(1)],
+          ['planetScale', (v) => v.toFixed(2) + '×'],
+          ['cutoutGap', (v) => v.toFixed(1)],
+          ['saturnAngle', (v) => v + '°'],
+          ['saturnRingScale', (v) => v.toFixed(2) + '×'],
+          ['cometScale', (v) => v.toFixed(2) + '×']
+        ];
+
+        sliders.forEach(([key, fmt]) => {
+          const el = $('ctrl-' + key);
+          if (el) el.value = state[key];
+          const valEl = $('val-' + key);
+          if (valEl) valEl.textContent = fmt(state[key]);
+        });
+
+        // Linecap segmented
+        $('ctrl-linecap').querySelectorAll('.seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.val === state.linecap);
+        });
+
+        // Switches
+        ['cutoutSun', 'sunSolid', 'planetSolid'].forEach((key) => {
+          $('ctrl-' + key).checked = state[key];
+        });
+
+        // Layers
+        document.querySelectorAll('.layer-pill').forEach((pill) => {
+          const key = pill.dataset.layer;
+          const checked = !!state.layers[key];
+          pill.querySelector('input').checked = checked;
+          pill.classList.toggle('active', checked);
+        });
+
+        // Colors
+        ['lightColor', 'lightBg', 'darkColor', 'darkBg'].forEach((key) => {
+          $('ctrl-' + key).value = state[key];
+          $('val-' + key).textContent = state[key].toUpperCase();
+        });
+      }
+
+      function bindControls() {
+        // Sliders
+        const sliderKeys = [
+          'strokeWidth', 'orbitStrokeRatio', 'scale', 'offsetX', 'offsetY',
+          'sunRadius', 'planetScale', 'cutoutGap', 'saturnAngle', 'saturnRingScale', 'cometScale'
+        ];
+        sliderKeys.forEach((key) => {
+          $('ctrl-' + key).addEventListener('input', (e) => {
+            state[key] = parseFloat(e.target.value);
+            clearActivePreset();
+            syncControlsFromState();
+            renderAll();
+          });
+        });
+
+        // Linecap
+        $('ctrl-linecap').addEventListener('click', (e) => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          state.linecap = btn.dataset.val;
+          clearActivePreset();
+          syncControlsFromState();
+          renderAll();
+        });
+
+        // Switches
+        ['cutoutSun', 'sunSolid', 'planetSolid'].forEach((key) => {
+          $('ctrl-' + key).addEventListener('change', (e) => {
+            state[key] = e.target.checked;
+            clearActivePreset();
+            renderAll();
+          });
+        });
+
+        // Colors
+        ['lightColor', 'lightBg', 'darkColor', 'darkBg'].forEach((key) => {
+          $('ctrl-' + key).addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            $('val-' + key).textContent = e.target.value.toUpperCase();
+            clearActivePreset();
+            renderAll();
+          });
+        });
+
+        // View Mode
+        $('ctrl-viewMode').addEventListener('click', (e) => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          viewMode = btn.dataset.val;
+          $('ctrl-viewMode').querySelectorAll('.seg-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          renderAll();
+        });
+
+        // Background Style
+        $('ctrl-bgStyle').addEventListener('click', (e) => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          bgStyle = btn.dataset.val;
+          $('ctrl-bgStyle').querySelectorAll('.seg-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          renderAll();
+        });
+
+        // Zoom
+        $('ctrl-zoom').addEventListener('input', (e) => {
+          zoom = parseInt(e.target.value, 10);
+          $('val-zoom').textContent = zoom + '%';
+          applyZoom();
+        });
+
+        $('btnZoomReset').addEventListener('click', () => {
+          zoom = 100;
+          $('ctrl-zoom').value = 100;
+          $('val-zoom').textContent = '100%';
+          applyZoom();
+        });
+
+        // Reset buttons
+        const doReset = () => {
+          applyPreset('classic');
+          showToast('已恢复默认配置');
+        };
+        $('btnResetTop').addEventListener('click', doReset);
+        $('btnResetBottom').addEventListener('click', doReset);
+      }
+
+      /* =========================================
+         4. Real-Time Rendering
+         ========================================= */
+      function applyZoom() {
+        const factor = zoom / 100;
+        $('stageLight').style.transform = `scale(${factor})`;
+        $('stageDark').style.transform = `scale(${factor})`;
+      }
+
+      function renderAll() {
+        const stageGrid = $('stageGrid');
+        const cardLight = $('cardLight');
+        const cardDark = $('cardDark');
+
+        // Layout visibility
+        stageGrid.classList.toggle('dual', viewMode === 'dual');
+        cardLight.style.display = (viewMode === 'light' || viewMode === 'dual') ? 'flex' : 'none';
+        cardDark.style.display = (viewMode === 'dark' || viewMode === 'dual') ? 'flex' : 'none';
+
+        // Background style
+        const isChecker = bgStyle === 'checker';
+        cardLight.classList.toggle('checker-light', isChecker);
+        cardDark.classList.toggle('checker-dark', isChecker);
+        cardLight.style.backgroundColor = isChecker ? '' : state.lightBg;
+        cardDark.style.backgroundColor = isChecker ? '' : state.darkBg;
+
+        // Render Main SVGs with unique mask IDs
+        $('stageLight').innerHTML = buildSVG({
+          color: state.lightColor,
+          idSuffix: '-main-light'
+        });
+        $('stageDark').innerHTML = buildSVG({
+          color: state.darkColor,
+          idSuffix: '-main-dark'
+        });
+
+        // Render Multi-Format Readability Strip (adapts to dark mode if selected)
+        const thumbIsDark = viewMode === 'dark';
+        const thumbColor = thumbIsDark ? state.darkColor : state.lightColor;
+        const thumbBg = thumbIsDark ? state.darkBg : state.lightBg;
+        $('thumbThemeHint').textContent = thumbIsDark ? '当前预览：深色主题' : '当前预览：浅色主题';
+
+        const thumbs = [
+          ['thumb-circle', '-thumb-circle'],
+          ['thumb-squircle', '-thumb-squircle'],
+          ['thumb-32', '-thumb-32'],
+          ['thumb-16', '-thumb-16']
+        ];
+        thumbs.forEach(([elId, suffix]) => {
+          const box = $(elId);
+          box.style.backgroundColor = thumbBg;
+          box.innerHTML = buildSVG({
+            color: thumbColor,
+            idSuffix: suffix
+          });
+        });
+
+        applyZoom();
+      }
+
+      /* =========================================
+         5. Export SVG & PNG
+         ========================================= */
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportSVG(mode) {
+        let svgStr = '';
+        let filename = '';
+        if (mode === 'light') {
+          svgStr = buildSVG({ color: state.lightColor, idSuffix: '' });
+          filename = 'solar-orbit-logo-light.svg';
+        } else if (mode === 'dark') {
+          svgStr = buildSVG({ color: state.darkColor, idSuffix: '' });
+          filename = 'solar-orbit-logo-dark.svg';
+        } else {
+          svgStr = buildSVG({ color: state.lightColor, adaptive: true, idSuffix: '' });
+          filename = 'solar-orbit-logo-adaptive.svg';
+        }
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        downloadBlob(blob, filename);
+        showToast(`已导出 ${filename}`);
+      }
+
+      function copySVGCode() {
+        const color = viewMode === 'dark' ? state.darkColor : state.lightColor;
+        const svgStr = buildSVG({ color, idSuffix: '' });
+
+        const ta = document.createElement('textarea');
+        ta.value = svgStr;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已复制当前 SVG 代码到剪贴板');
+        } catch (err) {
+          showToast('复制失败，请手动导出 SVG 文件');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function exportPNG(mode) {
+        const size = parseInt($('pngSize').value, 10);
+        const includeBg = $('pngBg').value === 'solid';
+        const isDark = mode === 'dark';
+        const color = isDark ? state.darkColor : state.lightColor;
+        const bgColor = includeBg ? (isDark ? state.darkBg : state.lightBg) : null;
+
+        // Serialize SVG with explicit width/height equal to target PNG resolution for ultra-sharp rasterization
+        const svgStr = buildSVG({
+          color,
+          idSuffix: '',
+          width: size,
+          height: size,
+          bgColor
+        });
+
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              showToast('PNG 导出失败');
+              return;
+            }
+            const filename = `solar-orbit-logo-${mode}-${size}.png`;
+            downloadBlob(blob, filename);
+            showToast(`已导出 ${filename}`);
+          }, 'image/png');
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('PNG 渲染失败，请重试');
+        };
+
+        img.src = url;
+      }
+
+      function bindExports() {
+        $('btnExportSvgLight').addEventListener('click', () => exportSVG('light'));
+        $('btnExportSvgDark').addEventListener('click', () => exportSVG('dark'));
+        $('btnExportSvgAdaptive').addEventListener('click', () => exportSVG('adaptive'));
+        $('btnCopySvg').addEventListener('click', copySVGCode);
+        $('btnExportPngLight').addEventListener('click', () => exportPNG('light'));
+        $('btnExportPngDark').addEventListener('click', () => exportPNG('dark'));
+      }
+
+      /* =========================================
+         6. Toast Helper
+         ========================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2200);
+      }
+
+      /* =========================================
+         Boot
+         ========================================= */
+      initPresets();
+      initLayers();
+      bindControls();
+      bindExports();
+      syncControlsFromState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
