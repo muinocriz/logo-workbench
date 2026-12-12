@@ -15,13 +15,11 @@
 
 ## 在线预览
 
-部署到 GitHub Pages 后访问：`https://muinocriz.github.io/logo-workbench/`
+部署到 GitHub Pages 后访问：[`https://muinocriz.github.io/logo-workbench/`](https://muinocriz.github.io/logo-workbench/)
 
 # Solar Orbit Logo Workbench
 
 零外部依赖的极简单色太阳系轨道标志（Logo）调参工作台。单文件静态架构，支持左侧实时调参、多套典型预设、多尺寸头像与图标可读性预览，以及浅色 / 深色 / 自适应 SVG 与高清 PNG 导出，可直接部署至 GitHub Pages。
-
-> 在线访问示例：`https://muinocriz.github.io/logo-workbench/logo`
 
 ## 核心特性
 
@@ -52,4 +50,8 @@
 
 ## 本地运行
 
-直接用浏览器打开 `index.html` 即可，无需安装依赖或构建步骤。
+直接用浏览器打开 `logo.html` 即可，无需安装依赖或构建步骤。
+
+## 在线预览
+
+部署到 GitHub Pages 后访问：[`https://muinocriz.github.io/logo-workbench/logo`](https://muinocriz.github.io/logo-workbench/logo)
