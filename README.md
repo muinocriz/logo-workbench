@@ -1,44 +1,58 @@
-# Go × PCB Logo Workbench
+# Logo Workbench
+
+两个独立的纯静态 Logo 参数化设计工具，统一从导航首页进入。
+
+| 工作台 | 本地入口 | 在线入口 |
+| --- | --- | --- |
+| 导航首页 | [`index.html`](index.html) | [首页](https://muinocriz.github.io/logo-workbench/) |
+| 围棋 × PCB | [`go-pcb/index.html`](go-pcb/index.html) | [围棋 × PCB](https://muinocriz.github.io/logo-workbench/go-pcb/) |
+| 太阳系轨道 | [`solar-orbit/index.html`](solar-orbit/index.html) | [太阳系轨道](https://muinocriz.github.io/logo-workbench/solar-orbit/) |
+
+无需安装依赖或构建；直接打开根目录的 `index.html` 即可。GitHub Pages 保持从 `master` 分支根目录发布即可（若已经如此配置，无需修改）。旧 `logo.html` 和 `logo/` 入口保留为兼容跳转。
+
+新增工具时，在根目录创建独立的英文连字符命名子目录，将入口命名为 `index.html`，再在首页 `.grid` 中添加链接卡片，并更新本表。公共资源如有需要再提取，避免不同工作台相互耦合。
+
+## Go × PCB Logo Workbench
 
 基于太极构图、融合左侧围棋棋盘与右侧电路板（45° 走线与过孔）的纯静态交互式 SVG 参数工作台。零外部依赖，可直接托管于 GitHub Pages。
 
-## 功能特性
+### 功能特性
 
 - **实时参数调节**：外轮廓线宽、围棋网格间距/线宽、棋子与过孔（Via）对称联动、主干 45° 转折位置、辅助走线开关及深浅色配色。
 - **多场景可读性预览**：支持浅色、深色及双模式并排对比，内置透明棋盘格底纹，以及圆形头像、圆角方形头像、32px / 16px 低分辨率缩略检验。
 - **纯净矢量导出**：一键导出 `logo-light.svg`、`logo-dark.svg`、基于 `prefers-color-scheme` 自动切换的 `logo-auto.svg`，或直接复制 SVG 源码。
 - **一键重置**：随时恢复原始默认配置。
 
-## 本地运行
+### 本地运行
 
-直接用浏览器打开 `index.html` 即可，无需安装依赖或构建步骤。
+直接用浏览器打开 `go-pcb/index.html` 即可，无需安装依赖或构建步骤。
 
-## 在线预览
+### 在线预览
 
-部署到 GitHub Pages 后访问：[`https://muinocriz.github.io/logo-workbench/`](https://muinocriz.github.io/logo-workbench/)
+部署到 GitHub Pages 后访问：[围棋 × PCB 工作台](https://muinocriz.github.io/logo-workbench/go-pcb/)
 
-# Solar Orbit Logo Workbench
+## Solar Orbit Logo Workbench
 
 零外部依赖的极简单色太阳系轨道标志（Logo）调参工作台。单文件静态架构，支持左侧实时调参、多套典型预设、多尺寸头像与图标可读性预览，以及浅色 / 深色 / 自适应 SVG 与高清 PNG 导出，可直接部署至 GitHub Pages。
 
-## 核心特性
+### 核心特性
 
-### 1. 左侧参数工作台
+####  左侧参数工作台
 - **基础笔触与构图**：自由调节主线宽、轨道线宽比例、线条端点风格（圆角/平直等），以及整体缩放与画布偏移。
 - **天体与光环定制**：独立控制中心恒星与各轨道行星尺寸，支持实心/镂空样式切换，以及土星光环倾角与比例调节。
 - **精细图层管理**：提供 10 个独立图层开关，可按需显隐彗星、主 S 形轨迹、各层左右轨道及行星元素。
 - **深浅色配色与重置**：自定义浅色版（默认 `#13243D`）与深色版（默认 `#FFFFFF`）配色方案，支持顶部与底部一键重置为初始状态。
 
-### 2. 右侧实时渲染与可读性预览
+####  右侧实时渲染与可读性预览
 - **多模式画布**：支持浅色模式、深色模式与双模式同屏对比，支持纯色背景与透明棋盘格底纹切换，以及 `50%–200%` 实时缩放。
 - **多场景缩略检验**：内置 `64×64` 圆形头像、`64×64` 圆角方形头像、`32×32` 应用图标与 `16×16` Favicon 实时预览，便于验证小尺寸下的线条清晰度。
 
-### 3. 生产级导出能力
+####  生产级导出能力
 - **SVG 矢量导出**：支持下载浅色版、深色版以及内置 `prefers-color-scheme` 媒体查询的深浅自适应 SVG，支持一键复制 SVG 源码。
 - **PNG 位图导出**：支持输出 `512px`、`1024px`、`2048px` 三档高分辨率 PNG，可选透明底或带背景底色导出。
 - **真透明镂空实现**：采用 SVG `<mask>` 精准镂空行星内部及土星本体背后的光环线段，而非使用纯色底色遮挡，在任意颜色或渐变背景下均无白块/黑块残留。
 
-## 内置预设方案
+### 内置预设方案
 
 | 预设名称 | 适用场景 | 视觉特征 |
 | :--- | :--- | :--- |
@@ -48,10 +62,10 @@
 | **极细画报** | 大幅海报、高分屏展示与文创排版 | 纤细均匀的 Monoline 笔触，轻盈通透 |
 | **实心极简** | 强对比度标识与深浅色反白场景 | 天体改用实心圆点呈现，强化视觉锚点 |
 
-## 本地运行
+### 本地运行
 
-直接用浏览器打开 `logo.html` 即可，无需安装依赖或构建步骤。
+直接用浏览器打开 `solar-orbit/index.html` 即可，无需安装依赖或构建步骤。
 
-## 在线预览
+### 在线预览
 
-部署到 GitHub Pages 后访问：[`https://muinocriz.github.io/logo-workbench/logo`](https://muinocriz.github.io/logo-workbench/logo)
+部署到 GitHub Pages 后访问：[太阳系轨道工作台](https://muinocriz.github.io/logo-workbench/solar-orbit/)

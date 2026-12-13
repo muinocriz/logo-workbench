@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Go × PCB Logo Workbench</title>
+  <style>
+    :root {
+      --ui-bg: #f6f7f9;
+      --ui-panel: #ffffff;
+      --ui-border: #e4e7ec;
+      --ui-text: #111827;
+      --ui-muted: #6b7280;
+      --ui-accent: #111111;
+      --ui-accent-hover: #2d3139;
+      --ui-radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--sans);
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 左侧工作台 */
+    .sidebar {
+      background: var(--ui-panel);
+      border-right: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--ui-muted);
+      margin-top: 2px;
+    }
+
+    .btn-reset {
+      appearance: none;
+      border: 1px solid var(--ui-border);
+      background: #fff;
+      color: var(--ui-text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-reset:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+
+    .controls {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ui-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f0f2f5;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--ui-text);
+    }
+
+    .control-value {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ui-muted);
+      background: #f3f4f6;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ui-accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--ui-accent);
+      cursor: pointer;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      background: #fff;
+    }
+
+    .color-input-wrap input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-input-wrap span {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ui-text);
+      text-transform: uppercase;
+    }
+
+    .disabled-group {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* 右侧预览区 */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      background: var(--ui-panel);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #f1f3f5;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ui-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--ui-text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .zoom-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ui-muted);
+      margin-left: 6px;
+    }
+
+    .zoom-wrap input[type="range"] {
+      width: 88px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--ui-border);
+      background: #fff;
+      color: var(--ui-text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--ui-accent);
+      color: #fff;
+      border-color: var(--ui-accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--ui-accent-hover);
+      border-color: var(--ui-accent-hover);
+    }
+
+    /* 主画布 */
+    .stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .preview-card {
+      border-radius: 14px;
+      border: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      position: relative;
+      transition: background 0.2s;
+      min-width: 280px;
+      min-height: 280px;
+    }
+
+    .preview-card.theme-light {
+      background-color: #ffffff;
+    }
+
+    .preview-card.theme-dark {
+      background-color: #121212;
+      border-color: #2a2d34;
+    }
+
+    .preview-card.checker-light {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #eceef2 25%, transparent 25%),
+        linear-gradient(-45deg, #eceef2 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eceef2 75%),
+        linear-gradient(-45deg, transparent 75%, #eceef2 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .preview-card.checker-dark {
+      background-color: #121212;
+      border-color: #2a2d34;
+      background-image:
+        linear-gradient(45deg, #1d2026 25%, transparent 25%),
+        linear-gradient(-45deg, #1d2026 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1d2026 75%),
+        linear-gradient(-45deg, transparent 75%, #1d2026 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--ui-muted);
+    }
+
+    .preview-card.theme-dark .card-badge,
+    .preview-card.checker-dark .card-badge {
+      color: #a1a8b5;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .svg-host svg {
+      display: block;
+      transition: width 0.1s, height 0.1s;
+    }
+
+    /* 底部头像与低分辨率检验条 */
+    .readability-bar {
+      background: var(--ui-panel);
+      border-top: 1px solid var(--ui-border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .readability-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ui-muted);
+      white-space: nowrap;
+    }
+
+    .readability-samples {
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .sample {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sample-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--ui-border);
+      overflow: hidden;
+    }
+
+    .sample-box.circle {
+      border-radius: 50%;
+    }
+
+    .sample-box.squircle {
+      border-radius: 14px;
+    }
+
+    .sample-box.square {
+      border-radius: 4px;
+    }
+
+    .sample-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ui-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #111827;
+      color: #fff;
+      font-size: 12px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .sidebar, .workspace {
+        height: auto;
+        overflow: visible;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--ui-border);
+      }
+    }
+  
+    /* Workbench navigation */
+    .workbench-home-link { display: inline-block; margin-bottom: 5px; color: inherit; font-size: 12px; line-height: 1.5; text-decoration: none; }
+    .workbench-home-link:hover { text-decoration: underline; }
+    .workbench-home-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 左侧参数工作台 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <a class="workbench-home-link" href="../index.html">← 返回工作台首页</a>
+          <h1>Go × PCB Logo</h1>
+          <p>太极围棋电路板矢量工作台</p>
+        </div>
+        <button class="btn-reset" id="btnReset" type="button">重置默认</button>
+      </div>
+
+      <div class="controls">
+        <!-- 1. 外轮廓与棋盘网格 -->
+        <div class="section">
+          <div class="section-title">外轮廓与围棋网格</div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>外轮廓线宽</span>
+              <span class="control-value" id="valOuterStroke">6</span>
+            </div>
+            <input type="range" id="outerStroke" min="0" max="12" step="0.5" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>网格间距</span>
+              <span class="control-value" id="valGridStep">24</span>
+            </div>
+            <input type="range" id="gridStep" min="16" max="36" step="1" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>网格线宽</span>
+              <span class="control-value" id="valGridStroke">4</span>
+            </div>
+            <input type="range" id="gridStroke" min="1.5" max="8" step="0.5" />
+          </div>
+        </div>
+
+        <!-- 2. 阴阳圆心：棋子与过孔 -->
+        <div class="section">
+          <div class="section-title">阴阳圆心（棋子 &amp; Via）</div>
+
+          <label class="toggle-row">
+            <span>棋子与过孔尺寸联动对称</span>
+            <input type="checkbox" id="linkCenters" />
+          </label>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>棋子半径</span>
+              <span class="control-value" id="valStoneR">12</span>
+            </div>
+            <input type="range" id="stoneR" min="6" max="20" step="0.5" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>棋子描边</span>
+              <span class="control-value" id="valStoneStroke">5</span>
+            </div>
+            <input type="range" id="stoneStroke" min="2" max="9" step="0.5" />
+          </div>
+
+          <div id="viaGroup" class="section" style="gap: 12px;">
+            <div class="control-row">
+              <div class="control-label">
+                <span>过孔（Via）半径</span>
+                <span class="control-value" id="valViaR">12</span>
+              </div>
+              <input type="range" id="viaR" min="6" max="20" step="0.5" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <span>过孔（Via）描边</span>
+                <span class="control-value" id="valViaStroke">5</span>
+              </div>
+              <input type="range" id="viaStroke" min="2" max="9" step="0.5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 右侧电路走线 -->
+        <div class="section">
+          <div class="section-title">右侧电路走线（45° 转折）</div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>主干 45° 转折位置 X</span>
+              <span class="control-value" id="valBendX">152</span>
+            </div>
+            <input type="range" id="bendX" min="126" max="166" step="1" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>主干线宽</span>
+              <span class="control-value" id="valMainTrace">5</span>
+            </div>
+            <input type="range" id="mainTrace" min="2" max="10" step="0.5" />
+          </div>
+
+          <label class="toggle-row">
+            <span>显示辅助走线与端点孔</span>
+            <input type="checkbox" id="showSubTraces" />
+          </label>
+
+          <div id="subTraceGroup" class="section" style="gap: 12px;">
+            <div class="control-row">
+              <div class="control-label">
+                <span>辅助线宽</span>
+                <span class="control-value" id="valSubTrace">4</span>
+              </div>
+              <input type="range" id="subTrace" min="2" max="8" step="0.5" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <span>端点孔半径</span>
+                <span class="control-value" id="valSubViaR">5</span>
+              </div>
+              <input type="range" id="subViaR" min="3" max="8" step="0.5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 配色方案 -->
+        <div class="section">
+          <div class="section-title">深浅色配色</div>
+          <div class="color-grid">
+            <label class="color-item">
+              浅色模式主色
+              <div class="color-input-wrap">
+                <input type="color" id="lightInk" />
+                <span id="hexLightInk">#111111</span>
+              </div>
+            </label>
+            <label class="color-item">
+              浅色模式背景
+              <div class="color-input-wrap">
+                <input type="color" id="lightBg" />
+                <span id="hexLightBg">#FFFFFF</span>
+              </div>
+            </label>
+            <label class="color-item">
+              深色模式主色
+              <div class="color-input-wrap">
+                <input type="color" id="darkInk" />
+                <span id="hexDarkInk">#FFFFFF</span>
+              </div>
+            </label>
+            <label class="color-item">
+              深色模式背景
+              <div class="color-input-wrap">
+                <input type="color" id="darkBg" />
+                <span id="hexDarkBg">#121212</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧实时渲染与导出 -->
+    <main class="workspace">
+      <header class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented" id="viewModeGroup">
+            <button type="button" data-view="light" class="active">浅色</button>
+            <button type="button" data-view="dark">深色</button>
+            <button type="button" data-view="both">双模式对比</button>
+          </div>
+
+          <div class="segmented" id="bgStyleGroup">
+            <button type="button" data-bg="solid" class="active">纯色底</button>
+            <button type="button" data-bg="checker">透明棋盘格</button>
+          </div>
+
+          <div class="zoom-wrap">
+            <span>缩放</span>
+            <input type="range" id="zoomRange" min="140" max="360" step="10" value="240" />
+            <span class="control-value" id="valZoom">240px</span>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" class="btn" id="btnCopy">复制 SVG</button>
+          <button type="button" class="btn" id="btnExportLight">导出浅色</button>
+          <button type="button" class="btn" id="btnExportDark">导出深色</button>
+          <button type="button" class="btn btn-primary" id="btnExportAuto">导出自适应</button>
+        </div>
+      </header>
+
+      <section class="stage" id="stage"></section>
+
+      <footer class="readability-bar">
+        <div class="readability-title">头像与低分辨率可读性检验</div>
+        <div class="readability-samples" id="readabilitySamples"></div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_STATE = {
+      outerStroke: 6,
+      gridStep: 24,
+      gridStroke: 4,
+      linkCenters: true,
+      stoneR: 12,
+      stoneStroke: 5,
+      viaR: 12,
+      viaStroke: 5,
+      bendX: 152,
+      mainTrace: 5,
+      showSubTraces: true,
+      subTrace: 4,
+      subViaR: 5,
+      lightInk: "#111111",
+      lightBg: "#ffffff",
+      darkInk: "#ffffff",
+      darkBg: "#121212"
+    };
+
+    const state = { ...DEFAULT_STATE };
+    let viewMode = "light"; // light | dark | both
+    let bgStyle = "solid";  // solid | checker
+    let zoomPx = 240;
+
+    const $ = (id) => document.getElementById(id);
+
+    function buildGridLines(step) {
+      const lines = [];
+      // 竖线：从 x = 100 向左按步长递减，确保上圆心落在网格交点
+      lines.push(`<line x1="100" y1="12" x2="100" y2="100" />`);
+      for (let x = 100 - step; x >= 12; x -= step) {
+        lines.push(`<line x1="${x}" y1="12" x2="${x}" y2="188" />`);
+      }
+      // 横线：以 y = 56（上圆心）为基准上下延展
+      const ys = [56];
+      for (let y = 56 - step; y >= 12; y -= step) ys.push(y);
+      for (let y = 56 + step; y <= 188; y += step) ys.push(y);
+      ys.sort((a, b) => a - b);
+      for (const y of ys) {
+        lines.push(`<line x1="12" y1="${y}" x2="100" y2="${y}" />`);
+      }
+      return lines.join("\n    ");
+    }
+
+    function generateSVG(mode, idSuffix = "") {
+      const isAuto = mode === "auto";
+      const isDark = mode === "dark";
+
+      const ink = isAuto ? "var(--ink)" : (isDark ? state.darkInk : state.lightInk);
+      const bg = isAuto ? "var(--bg)" : (isDark ? state.darkBg : state.lightBg);
+
+      const viaR = state.linkCenters ? state.stoneR : state.viaR;
+      const viaStroke = state.linkCenters ? state.stoneStroke : state.viaStroke;
+
+      const bendX = state.bendX;
+      const bendY = 144 - (bendX - 100);
+      const subRightX = Math.min(bendX + 16, 178);
+      const subViaStroke = Math.max(2, Number((state.subTrace * 0.875).toFixed(2)));
+
+      const clipGoId = `clip-go${idSuffix}`;
+      const clipPcbId = `clip-pcb${idSuffix}`;
+
+      const styleBlock = isAuto
+        ? `
+  <style>
+    :root { --ink: ${state.lightInk}; --bg: ${state.lightBg}; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: ${state.darkInk}; --bg: ${state.darkBg}; }
+    }
+  </style>`
+        : "";
+
+      const subTracesBlock = state.showSubTraces
+        ? `
+    <!-- 右上独立走线与端点孔 -->
+    <line x1="${subRightX}" y1="38" x2="${subRightX}" y2="${108 - state.subViaR}" stroke-width="${state.subTrace}" />
+    <circle cx="${subRightX}" cy="108" r="${state.subViaR}" fill="${ink}" stroke="${bg}" stroke-width="${subViaStroke}" />
+    <!-- 右中横向走线与端点孔 -->
+    <line x1="190" y1="130" x2="${150 + state.subViaR}" y2="130" stroke-width="${state.subTrace}" />
+    <circle cx="150" cy="130" r="${state.subViaR}" fill="${ink}" stroke="${bg}" stroke-width="${subViaStroke}" />
+    <!-- 右下 90° 直角走线 -->
+    <polyline points="132,190 132,154 176,154" stroke-width="${state.mainTrace}" />`
+        : "";
+
+      const outerRing = state.outerStroke > 0
+        ? `\n  <!-- 外轮廓圆环 -->\n  <circle cx="100" cy="100" r="91" fill="none" stroke="${ink}" stroke-width="${state.outerStroke}" />`
+        : "";
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${styleBlock}
+  <defs>
+    <clipPath id="${clipGoId}">
+      <path d="M 100 12 A 44 44 0 0 1 100 100 A 44 44 0 0 0 100 188 A 88 88 0 0 1 100 12 Z" />
+    </clipPath>
+    <clipPath id="${clipPcbId}">
+      <path d="M 100 12 A 44 44 0 0 1 100 100 A 44 44 0 0 0 100 188 A 88 88 0 0 0 100 12 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- 右侧电路板基底 -->
+  <circle cx="100" cy="100" r="88" fill="${ink}" />
+
+  <!-- 左侧围棋区域 -->
+  <path d="M 100 12 A 44 44 0 0 1 100 100 A 44 44 0 0 0 100 188 A 88 88 0 0 1 100 12 Z" fill="${bg}" />
+
+  <!-- 围棋棋盘网格 -->
+  <g clip-path="url(#${clipGoId})" stroke="${ink}" stroke-width="${state.gridStroke}" fill="none">
+    ${buildGridLines(state.gridStep)}
+  </g>
+
+  <!-- 上圆心：围棋棋子 -->
+  <circle cx="100" cy="56" r="${state.stoneR}" fill="${bg}" stroke="${ink}" stroke-width="${state.stoneStroke}" />
+
+  <!-- 电路走线（含 45° 转折） -->
+  <g clip-path="url(#${clipPcbId})" fill="none" stroke="${bg}" stroke-linecap="square" stroke-linejoin="miter">
+    <polyline points="100,144 ${bendX},${bendY} ${bendX},18" stroke-width="${state.mainTrace}" />${subTracesBlock}
+  </g>
+
+  <!-- 下圆心：电路过孔（Via） -->
+  <circle cx="100" cy="144" r="${viaR}" fill="${ink}" stroke="${bg}" stroke-width="${viaStroke}" />${outerRing}
+</svg>`;
+    }
+
+    function createPreviewCard(mode) {
+      const card = document.createElement("div");
+      const themeClass = bgStyle === "checker"
+        ? (mode === "dark" ? "checker-dark" : "checker-light")
+        : (mode === "dark" ? "theme-dark" : "theme-light");
+      card.className = `preview-card ${themeClass}`;
+
+      const badge = document.createElement("span");
+      badge.className = "card-badge";
+      badge.textContent = mode === "dark" ? "DARK" : "LIGHT";
+
+      const host = document.createElement("div");
+      host.className = "svg-host";
+      host.innerHTML = generateSVG(mode, `-${mode}-main`);
+      const svgEl = host.querySelector("svg");
+      svgEl.setAttribute("width", zoomPx);
+      svgEl.setAttribute("height", zoomPx);
+
+      card.appendChild(badge);
+      card.appendChild(host);
+      return card;
+    }
+
+    function renderReadability() {
+      const container = $("readabilitySamples");
+      container.innerHTML = "";
+      const activeTheme = viewMode === "dark" ? "dark" : "light";
+      const boxBg = activeTheme === "dark" ? "#121212" : "#ffffff";
+
+      const specs = [
+        { label: "圆形头像 64px", size: 64, shape: "circle", pad: 0 },
+        { label: "圆角方形 64px", size: 64, shape: "squircle", pad: 6 },
+        { label: "32px", size: 32, shape: "square", pad: 2 },
+        { label: "16px", size: 16, shape: "square", pad: 0 }
+      ];
+
+      specs.forEach((spec, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "sample";
+
+        const box = document.createElement("div");
+        box.className = `sample-box ${spec.shape}`;
+        box.style.width = `${spec.size + spec.pad * 2}px`;
+        box.style.height = `${spec.size + spec.pad * 2}px`;
+        box.style.padding = `${spec.pad}px`;
+        box.style.background = boxBg;
+        box.innerHTML = generateSVG(activeTheme, `-sample-${idx}`);
+        const svg = box.querySelector("svg");
+        svg.setAttribute("width", spec.size);
+        svg.setAttribute("height", spec.size);
+
+        const label = document.createElement("span");
+        label.className = "sample-label";
+        label.textContent = spec.label;
+
+        wrap.appendChild(box);
+        wrap.appendChild(label);
+        container.appendChild(wrap);
+      });
+    }
+
+    function render() {
+      const stage = $("stage");
+      stage.innerHTML = "";
+
+      if (viewMode === "both") {
+        stage.appendChild(createPreviewCard("light"));
+        stage.appendChild(createPreviewCard("dark"));
+      } else {
+        stage.appendChild(createPreviewCard(viewMode));
+      }
+
+      renderReadability();
+    }
+
+    function syncInputsFromState() {
+      $("outerStroke").value = state.outerStroke;
+      $("valOuterStroke").textContent = state.outerStroke;
+
+      $("gridStep").value = state.gridStep;
+      $("valGridStep").textContent = state.gridStep;
+
+      $("gridStroke").value = state.gridStroke;
+      $("valGridStroke").textContent = state.gridStroke;
+
+      $("linkCenters").checked = state.linkCenters;
+      $("viaGroup").classList.toggle("disabled-group", state.linkCenters);
+
+      $("stoneR").value = state.stoneR;
+      $("valStoneR").textContent = state.stoneR;
+
+      $("stoneStroke").value = state.stoneStroke;
+      $("valStoneStroke").textContent = state.stoneStroke;
+
+      const effectiveViaR = state.linkCenters ? state.stoneR : state.viaR;
+      const effectiveViaStroke = state.linkCenters ? state.stoneStroke : state.viaStroke;
+      $("viaR").value = effectiveViaR;
+      $("valViaR").textContent = effectiveViaR;
+      $("viaStroke").value = effectiveViaStroke;
+      $("valViaStroke").textContent = effectiveViaStroke;
+
+      $("bendX").value = state.bendX;
+      $("valBendX").textContent = state.bendX;
+
+      $("mainTrace").value = state.mainTrace;
+      $("valMainTrace").textContent = state.mainTrace;
+
+      $("showSubTraces").checked = state.showSubTraces;
+      $("subTraceGroup").classList.toggle("disabled-group", !state.showSubTraces);
+
+      $("subTrace").value = state.subTrace;
+      $("valSubTrace").textContent = state.subTrace;
+
+      $("subViaR").value = state.subViaR;
+      $("valSubViaR").textContent = state.subViaR;
+
+      $("lightInk").value = state.lightInk;
+      $("hexLightInk").textContent = state.lightInk;
+      $("lightBg").value = state.lightBg;
+      $("hexLightBg").textContent = state.lightBg;
+      $("darkInk").value = state.darkInk;
+      $("hexDarkInk").textContent = state.darkInk;
+      $("darkBg").value = state.darkBg;
+      $("hexDarkBg").textContent = state.darkBg;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function downloadSVG(filename, content) {
+      const blob = new Blob([content], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${filename}`);
+    }
+
+    function bindNumberInput(id, key) {
+      $(id).addEventListener("input", (e) => {
+        state[key] = parseFloat(e.target.value);
+        if (state.linkCenters && (key === "stoneR" || key === "stoneStroke")) {
+          state.viaR = state.stoneR;
+          state.viaStroke = state.stoneStroke;
+        }
+        syncInputsFromState();
+        render();
+      });
+    }
+
+    function bindColorInput(id, key) {
+      $(id).addEventListener("input", (e) => {
+        state[key] = e.target.value;
+        syncInputsFromState();
+        render();
+      });
+    }
+
+    // 绑定数值与颜色控件
+    bindNumberInput("outerStroke", "outerStroke");
+    bindNumberInput("gridStep", "gridStep");
+    bindNumberInput("gridStroke", "gridStroke");
+    bindNumberInput("stoneR", "stoneR");
+    bindNumberInput("stoneStroke", "stoneStroke");
+    bindNumberInput("viaR", "viaR");
+    bindNumberInput("viaStroke", "viaStroke");
+    bindNumberInput("bendX", "bendX");
+    bindNumberInput("mainTrace", "mainTrace");
+    bindNumberInput("subTrace", "subTrace");
+    bindNumberInput("subViaR", "subViaR");
+
+    bindColorInput("lightInk", "lightInk");
+    bindColorInput("lightBg", "lightBg");
+    bindColorInput("darkInk", "darkInk");
+    bindColorInput("darkBg", "darkBg");
+
+    $("linkCenters").addEventListener("change", (e) => {
+      state.linkCenters = e.target.checked;
+      if (state.linkCenters) {
+        state.viaR = state.stoneR;
+        state.viaStroke = state.stoneStroke;
+      }
+      syncInputsFromState();
+      render();
+    });
+
+    $("showSubTraces").addEventListener("change", (e) => {
+      state.showSubTraces = e.target.checked;
+      syncInputsFromState();
+      render();
+    });
+
+    // 视图与背景切换
+    $("viewModeGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-view]");
+      if (!btn) return;
+      viewMode = btn.dataset.view;
+      $("viewModeGroup").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
+    });
+
+    $("bgStyleGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-bg]");
+      if (!btn) return;
+      bgStyle = btn.dataset.bg;
+      $("bgStyleGroup").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
+    });
+
+    $("zoomRange").addEventListener("input", (e) => {
+      zoomPx = parseInt(e.target.value, 10);
+      $("valZoom").textContent = `${zoomPx}px`;
+      render();
+    });
+
+    // 重置
+    $("btnReset").addEventListener("click", () => {
+      Object.assign(state, DEFAULT_STATE);
+      syncInputsFromState();
+      render();
+      showToast("已恢复原始配置");
+    });
+
+    // 导出与复制
+    $("btnExportLight").addEventListener("click", () => {
+      downloadSVG("logo-light.svg", generateSVG("light"));
+    });
+
+    $("btnExportDark").addEventListener("click", () => {
+      downloadSVG("logo-dark.svg", generateSVG("dark"));
+    });
+
+    $("btnExportAuto").addEventListener("click", () => {
+      downloadSVG("logo-auto.svg", generateSVG("auto"));
+    });
+
+    $("btnCopy").addEventListener("click", async () => {
+      const targetMode = viewMode === "dark" ? "dark" : "light";
+      const svgCode = generateSVG(targetMode);
+      try {
+        await navigator.clipboard.writeText(svgCode);
+        showToast(`已复制${targetMode === "dark" ? "深色" : "浅色"}模式 SVG 代码`);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = svgCode;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("已复制 SVG 代码");
+      }
+    });
+
+    // 初始化
+    syncInputsFromState();
+    render();
+  </script>
+</body>
+</html>
